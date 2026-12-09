@@ -1,0 +1,31 @@
+# Validation
+
+## Standalone SMAS
+
+The synthetic quick start contains 36 in-tissue bins and three microbial features. With 300 permutations, seed 42 and `SMAS_pos_raw > 0`, the score table contains all three features and the filtered matrix retains only `clustered`. Its score is approximately 0.995. The row-major TSV, transposed CSV and full-workflow positional whitelist entry points produce identical results on this example. A matrix with a missing coordinate fails with an explicit missing-ID error.
+
+## Full Space Ranger input
+
+The workflow ran on the complete Space Ranger BAM for GSM7134911, using the study's CHM13 and PlusPF indexes and its taxon exclusion tables. All matrices below use the 3,599 filtered Space Ranger barcodes.
+
+| Check | Observed |
+|---|---:|
+| BAM records | 11,434,710 |
+| Reads retained by the CB/UB and homopolymer filter | 4,801,816 |
+| Reads retained after CHM13 subtraction | 4,792,737 |
+| Kraken2-classified reads | 6,009 |
+| Species in the named matrix | 11 |
+| Genera in the named matrix | 9 |
+| Genera passing the default SMAS filter | 1 |
+
+The 11 species and 9 genera matched the historical count matrices across the filtered barcodes after aligning matrix axes. All 29 SMAS output columns matched the original implementation on the same genus matrix with seed 42 and 300 permutations. The filtered-barcode HDF5 fallback and headerless tissue positions reader reproduced the standard inputs.
+
+## PathSeq and SMTa
+
+A 96-record BAM subset from GSM7134911 exercised both classification commands and their downstream matrix and SMAS rules. It included 48 read names from historical SMTa hits and 48 other real records. PathSeq produced a valid empty result at the study's 60-base minimum clipped length. An additional 45-base test produced five unambiguous UMIs across four genera. SMTa used one volume of the local nt database and produced a valid empty result on the subset.
+
+For nonempty results, the SMTa counter reproduced all 84 unambiguous UMIs across 14 taxids from the archived complete-nt BLAST output on GSM7134911. The PathSeq counter reproduced the archived nonempty GSM7421782 matrix across two genera, two spots and two UMIs.
+
+The tests used Snakemake 7.32.4, Kraken2 2.1.3, Bowtie2 2.5.4, GATK 4.3.0.0 and BLAST+ 2.15.0.
+
+Micromamba 2.3.3 resolved the complete `environment.yml` in a Linux dry run with strict channel priority. Sample tests used the existing installations on the test server.
