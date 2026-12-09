@@ -1,0 +1,87 @@
+# Generate microbial counts from Space Ranger outputs
+
+This Snakemake workflow creates spatial microbial count matrices from existing 10x Visium Space Ranger outputs. It supports Kraken2, GATK PathSeq and SMTa as independent methods. It can calculate genus-level spatial microbial aggregation scores (SMAS) for each selected method.
+
+If you already have a microbial count matrix and spatial coordinates, start with [standalone SMAS](../README.md#calculate-smas-from-an-existing-matrix).
+
+## Install the software
+
+Run from the checkout root on Linux. The Conda environment installs Python 3.11, Snakemake 7.32.4, Bowtie2 2.5, Kraken2 2.1.3, GATK 4.3.0.0 with Java, BLAST+ 2.15 and the Python libraries used for matrix handling and SMAS. The executables are in `.envs/spatialmicrobe/bin/` after installation. [Bioconda setup](https://bioconda.github.io/)
+
+```bash
+CONDA_CHANNEL_PRIORITY=strict conda env create \
+  --prefix "$PWD/.envs/spatialmicrobe" --file environment.yml
+conda activate "$PWD/.envs/spatialmicrobe"
+cp config/config.example.yaml config/config.yaml
+cp config/samples.example.tsv config/samples.tsv
+```
+
+If you already have the tools installed elsewhere, activate that environment or set full paths under `executables`. For example, set `kraken2: /opt/kraken2/bin/kraken2` within that map. The SMTa branch also requires the `src/` directory from an SMTa checkout. [Upstream SMTa repository](https://github.com/affinis/SMTa)
+
+## Prepare Space Ranger samples
+
+Set `samples: config/samples.tsv` in the copied configuration and replace the example row with one row per sample. The `sample_id` must be unique. The `outs_dir` points to the existing `outs` directory. Paths are interpreted relative to the working directory unless absolute. Optional manifest columns `bam`, `barcodes` and `positions` override discovery for a sample.
+
+The workflow looks for `possorted_genome_bam.bam`, a filtered barcode list under `filtered_feature_bc_matrix/` or `filtered_feature_bc_matrix.h5`, and `spatial/tissue_positions.csv` or the older headerless `spatial/tissue_positions_list.csv`. The BAM needs corrected `CB` and `UB` tags on eligible reads. The extraction settings target spot-based Visium data with the `-1` barcode suffix. [Space Ranger output documentation](https://www.10xgenomics.com/support/software/space-ranger/latest/analysis/outputs/output-overview)
+
+## Download reference databases
+
+Set `methods` to one or more of `kraken2`, `pathseq` and `smta`. Download only the references for the selected branches. The example config uses the directories below. You can change these paths and set threads and memory for your indexes and machine.
+
+| Reference | Example path | Preparation |
+|---|---|---|
+| Kraken2 PlusPF | `databases/kraken2/pluspf` | Extract a PlusPF archive into this directory so it contains `hash.k2d`, `opts.k2d` and `taxo.k2d`. Set `references.kraken2.db` to the directory. The study used PlusPF with confidence 0.05. [Kraken2 indexes and archive checksums](https://benlangmead.github.io/aws-indexes/k2) |
+| CHM13 for Bowtie2 | `databases/chm13/CHM13` | Download the assembly FASTA, place or decompress it as `databases/chm13/CHM13.fa`, and run `bowtie2-build databases/chm13/CHM13.fa databases/chm13/CHM13`. Set `references.kraken2.host_bowtie2_prefix` to the index prefix. [CHM13 assemblies](https://github.com/marbl/CHM13) |
+| GATK PathSeq | `databases/pathseq/` | Extract the PathSeq host, microbial and taxonomy resources. Map the host BWA image and k-mer file plus the microbial BWA image, sequence dictionary and taxonomy database to the five `references.pathseq` keys. If the microbial archive provides a FASTA without a dictionary, create its dictionary with `gatk CreateSequenceDictionary -R path/to/microbe.fa -O path/to/microbe.dict`. Keep the microbial files from a single reference set. [Broad PathSeq downloads](https://software.broadinstitute.org/pathseq/Downloads.html) · [Resource archive locations](https://gatk.broadinstitute.org/hc/en-us/community/posts/13824112399003-GATK-pathseq-reference-database-availability) |
+| BLAST nucleotide database for SMTa | `databases/blast/nt` | Run `mkdir -p databases/blast` and `(cd databases/blast && update_blastdb.pl --decompress nt)`. Set `references.smta.blast_db` to the `nt` prefix. Keep all volumes together. [NCBI BLAST database downloads](https://www.ncbi.nlm.nih.gov/sites/books/NBK569850/?report=reader) |
+| SMTa taxonomy resources | `vendor/SMTa/src` | Run `git clone https://github.com/affinis/SMTa.git vendor/SMTa`. Point `references.smta.src` to the checkout's `src/` directory, which contains `querytaxa.py`, `taxid2higherTaxid.tsv`, `taxid2taxclass.tsv` and `taxid2taxname.tsv`. [Upstream SMTa repository](https://github.com/affinis/SMTa) |
+
+Broad lists `pathseq_host.tar.gz`, `pathseq_microbe.tar.gz` and `pathseq_taxonomy.tar.gz` under `gs://gatk-best-practices/pathseq/resources/`. Use the filenames from the extracted archives in `config/config.yaml`. [Broad's cloud resource locations](https://gatk.broadinstitute.org/hc/en-us/community/posts/13824112399003-GATK-pathseq-reference-database-availability)
+
+To reproduce a run, record the exact archive versions and checksums and reuse the same host and classifier database snapshots. A different snapshot of PlusPF or `nt` can change classifications.
+
+## Use the study's Kraken2 filters
+
+Extract the `spatialmicrobe_kraken2_filters_v1.tar.gz` Release asset from the repository root. The study's configuration overlay points to the three extracted files under `references/kraken2/`.
+
+```bash
+tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
+snakemake --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
+snakemake --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
+```
+
+| File | `references.kraken2` key | Used for |
+|---|---|---|
+| `animals_plantae_entries_new.txt` | `exclude_taxids` | Exclusion by numeric taxid. The workflow also accepts a custom single-column taxid list. |
+| `animals_plantae_entries.txt` | `exclude_genus_names` | Exact genus-name exclusion using the first column. This historical rule also excludes taxonomic homonyms. |
+| `taxDB_data_rev.csv` | `taxonomy_names` | Taxon naming and species-to-genus rollup. The required columns are `taxID,higher_ID,name,rank`. |
+
+The filters are applied during Kraken2 count aggregation. Use the base configuration alone for custom reference files or for taxonomy and lineage filtering based on the Kraken2 report. See [the input and filtering guide](../INPUTS_AND_FILTERING.zh-CN.md) for the detailed behavior.
+
+## Run with your own configuration
+
+Run a dry run and then execute.
+
+```bash
+snakemake --configfile config/config.yaml --cores 16 --dry-run
+snakemake --configfile config/config.yaml --cores 16 --rerun-incomplete
+```
+
+See the [Snakemake configuration documentation](https://snakemake.readthedocs.io/en/stable/snakefiles/configuration.html) for configuration overrides.
+
+## Outputs and methods
+
+Output folders have the form `results/<sample_id>/<method>/`.
+
+| Method | Files and counting unit |
+|---|---|
+| Kraken2 | `kraken2.tsv`, `kraken2_report.tsv`, `genus_counts.tsv`, `species_counts.tsv`, and corresponding taxid matrices. The BAM extractor uses the original CB/UB and homopolymer filter, followed by CHM13 subtraction. Read assignments at rank `S*` are counted at species level and rolled up to their ancestor genus for SMAS, as in the database's species-to-genus step. Named matrices require signal in at least two spots by default. |
+| PathSeq | `pathseq.bam`, `output.pathseq.txt`, `genus_counts.tsv` and `visium.raw_matrix.genus.csv`. The original BAM provides the spot and UMI tags for PathSeq read-name matches. The highest mapping quality is used per spot and UMI, and ambiguous genus assignments are dropped. |
+| SMTa | `unmapped.nonpolyB.blast.tsv`, `SMT_summary.txt`, `matrix.mdx` and named genus and species matrices. The branch uses the original BLAST thresholds, SMTa taxonomy lookup and species-majority voting per spot and UMI. Tied species votes are discarded. |
+| SMAS | `smas_genus.csv` and `genus_smas_filtered.tsv`. The graph uses the six-neighbor query convention from the original script, which includes the query point before self-edges are discarded. Components require at least four spots. The score uses 300 seeded permutations by default and reports both all-tissue and positive-spot denominators. Scores are zeroed for genera with fewer than five positive spots. The filtered matrix retains genera above the configured threshold on `score_column`, which defaults to `SMAS_pos_raw`. |
+
+The TSV matrices use taxa as rows and filtered Space Ranger barcodes as columns. SMAS uses the in-tissue subset of those barcodes. Classifications with zero retained taxa produce header-only count matrices and score tables. Logs and benchmarks are saved per sample under `logs/` and `benchmarks/`.
+
+The workflow ports `run_spmicrobe_kk2_new.rule.py`, `pathseq_pipeline/pathseq.rule.py` and its UMI annotator, `compare/resource_SMTa.py`, `filter_new/sp_to_genus.py`, and `filter_new/filter_SMAs_0901_genus.py`. For a standalone SMAS run on a compatible TSV matrix, see `python workflow/scripts/smas.py --help`.
+
+See [the validation record](../VALIDATION.md) for the full-sample and bounded tests.
