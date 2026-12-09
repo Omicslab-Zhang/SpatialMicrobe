@@ -1,0 +1,4 @@
+Microbe	bin_1_1	bin_1_2	bin_1_3	bin_1_4	bin_1_5	bin_1_6	bin_2_1	bin_2_2	bin_2_3	bin_2_4	bin_2_5	bin_2_6	bin_3_1	bin_3_2	bin_3_3	bin_3_4	bin_3_5	bin_3_6	bin_4_1	bin_4_2	bin_4_3	bin_4_4	bin_4_5	bin_4_6	bin_5_1	bin_5_2	bin_5_3	bin_5_4	bin_5_5	bin_5_6	bin_6_1	bin_6_2	bin_6_3	bin_6_4	bin_6_5	bin_6_6
+clustered	0	0	0	0	0	0	0	1	1	1	0	0	0	1	1	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+dispersed	1	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	1
+sparse	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	1	0	0	0	0	1	0	0	0	0	0	0	0	0
