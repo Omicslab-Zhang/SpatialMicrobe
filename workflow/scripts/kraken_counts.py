@@ -49,6 +49,24 @@ def load_exclusions(filename):
                 yield taxid.strip()
 
 
+def load_combined_exclusions(filename):
+    taxids = set()
+    genus_names = set()
+    with open(filename, encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream, delimiter="\t")
+        if rows.fieldnames != ["taxid", "genus_name"]:
+            raise ValueError(f"Expected taxid and genus_name columns in {filename}")
+        for row in rows:
+            taxid = (row["taxid"] or "").strip()
+            name = row["genus_name"]
+            if not taxid.isdigit() or name is None or None in row:
+                raise ValueError(f"Invalid exclusion at {filename}:{rows.line_num}")
+            taxids.add(taxid)
+            if name.strip():
+                genus_names.add(name.strip())
+    return taxids, genus_names
+
+
 def curated_taxonomy(path):
     with open(path, encoding="utf-8-sig", newline="") as stream:
         return {row["taxID"]: (row["name"], row["higher_ID"], row["rank"])
@@ -70,8 +88,15 @@ def build(args):
     barcodes = read_barcodes(args.barcodes)
     allowed = set(barcodes)
     names, ranks, genus_ids, excluded = report_taxonomy(args.report)
-    if args.exclude:
-        excluded = set(load_exclusions(args.exclude))
+    excluded_genera = set()
+    if args.exclusions:
+        excluded, excluded_genera = load_combined_exclusions(args.exclusions)
+    else:
+        if args.exclude:
+            excluded = set(load_exclusions(args.exclude))
+        if args.exclude_genus_names:
+            with open(args.exclude_genus_names, encoding="utf-8-sig") as stream:
+                excluded_genera = {line.split("\t", 1)[0].strip() for line in stream}
     species = defaultdict(lambda: defaultdict(int))
     with open(args.assignments, encoding="utf-8") as stream:
         for line in stream:
@@ -99,10 +124,6 @@ def build(args):
                 genus[parent][spot] += n
     species_on_tissue = {taxid: {spot: n for spot, n in spots.items() if spot in allowed}
                          for taxid, spots in species.items()}
-    excluded_genera = set()
-    if args.exclude_genus_names:
-        with open(args.exclude_genus_names, encoding="utf-8-sig") as stream:
-            excluded_genera = {line.split("\t", 1)[0].strip() for line in stream}
     for counts, name, named_path, ids_path in (
             (genus, "G", args.genus, args.genus_ids),
             (species_on_tissue, "S", args.species, args.species_ids)):
@@ -119,10 +140,14 @@ def main():
     for name in ("assignments", "report", "barcodes", "genus", "species", "genus_ids", "species_ids"):
         parser.add_argument(name)
     parser.add_argument("min_spots", type=int)
+    parser.add_argument("--exclusions", default="", help="Combined taxid and genus_name TSV")
     parser.add_argument("--exclude", default="")
     parser.add_argument("--taxonomy", default="")
     parser.add_argument("--exclude-genus-names", default="")
-    build(parser.parse_args())
+    args = parser.parse_args()
+    if args.exclusions and (args.exclude or args.exclude_genus_names):
+        parser.error("--exclusions cannot be combined with --exclude or --exclude-genus-names")
+    build(args)
 
 
 if __name__ == "__main__":
