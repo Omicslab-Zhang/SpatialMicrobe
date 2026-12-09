@@ -44,22 +44,21 @@ To reproduce a run, record the exact archive versions and checksums and reuse th
 
 ## Use the study's Kraken2 filters
 
-Download the [prepared filter archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz) and its [SHA-256 file](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz.sha256) to the repository root. The study preset points to the three files under `references/kraken2/` after extraction.
+Download the archive and its checksum to the repository root. After extraction, the study preset reads two data files from `references/kraken2/`. [Download the archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz) · [SHA-256](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz.sha256)
 
 ```bash
-sha256sum -c spatialmicrobe_kraken2_filters_v1.tar.gz.sha256
-tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
+sha256sum -c spatialmicrobe_kraken2_filters_v2.tar.gz.sha256
+tar -xzf spatialmicrobe_kraken2_filters_v2.tar.gz
 snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
 snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
 ```
 
 | File | `references.kraken2` key | Used for |
 |---|---|---|
-| `animals_plantae_entries_new.txt` | `exclude_taxids` | Exclusion by numeric taxid. The workflow also accepts a custom single-column taxid list. |
-| `animals_plantae_entries.txt` | `exclude_genus_names` | Exact genus-name exclusion using the first column. This historical rule also excludes taxonomic homonyms. |
+| `animals_plantae_exclusions.tsv` | `exclusions` | The `taxid` column controls numeric exclusion. Nonempty `genus_name` entries also filter the named genus matrix by exact name, including homonyms. |
 | `taxDB_data_rev.csv` | `taxonomy_names` | Taxon naming and species-to-genus rollup. The required columns are `taxID,higher_ID,name,rank`. |
 
-The filters are applied during Kraken2 count aggregation. Use the base configuration alone for custom reference files or for taxonomy and lineage filtering based on the Kraken2 report. See [the input and filtering guide](../INPUTS_AND_FILTERING.zh-CN.md) for the detailed behavior.
+The combined table preserves the taxid set from `animals_plantae_entries_new.txt` and the exact-name set from `animals_plantae_entries.txt`. For custom or v1 files, the base configuration still accepts `exclude_taxids` and `exclude_genus_names` when `exclusions` is omitted. The study preset clears those split settings when applied. [Input and filtering details](../INPUTS_AND_FILTERING.zh-CN.md)
 
 ## Run with your own configuration
 
