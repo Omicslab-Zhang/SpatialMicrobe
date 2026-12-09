@@ -35,6 +35,7 @@ references:
     db: databases/kraken2/pluspf
     host_bowtie2_prefix: databases/chm13/CHM13
     # Use config/kraken2.study.example.yaml with the study Release archive.
+    exclusions: null
     exclude_taxids: null
     taxonomy_names: null
     exclude_genus_names: null
