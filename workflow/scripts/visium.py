@@ -43,21 +43,39 @@ def read_positions(filename):
         return list(reader)
 
 
-def prepare(in_barcodes, in_positions, out_barcodes, out_positions):
+def write_barcodes(barcodes, filename):
+    with open(filename, "w", encoding="utf-8") as output:
+        output.writelines(f"{barcode}\n" for barcode in barcodes)
+
+
+def prepare_barcodes(in_barcodes, out_barcodes):
     barcodes = read_barcodes(in_barcodes)
+    write_barcodes(barcodes, out_barcodes)
+    print(f"Loaded {len(barcodes)} filtered barcodes")
+
+
+def write_positions(barcodes, in_positions, out_positions):
     rows = read_positions(in_positions)
     by_barcode = {row["barcode"]: row for row in rows}
     if len(by_barcode) != len(rows):
         raise ValueError("Tissue positions contain duplicate barcodes")
     if not any(b in by_barcode and by_barcode[b]["in_tissue"] == "1" for b in barcodes):
         raise ValueError("No filtered Space Ranger barcodes overlap the in-tissue positions")
-    with open(out_barcodes, "w", encoding="utf-8") as output:
-        output.writelines(f"{barcode}\n" for barcode in barcodes)
     with open(out_positions, "w", encoding="utf-8", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=FIELDNAMES, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
     print(f"Loaded {len(barcodes)} filtered barcodes and {len(rows)} spatial positions")
+
+
+def prepare_positions(in_barcodes, in_positions, out_positions):
+    write_positions(read_barcodes(in_barcodes), in_positions, out_positions)
+
+
+def prepare(in_barcodes, in_positions, out_barcodes, out_positions):
+    barcodes = read_barcodes(in_barcodes)
+    write_positions(barcodes, in_positions, out_positions)
+    write_barcodes(barcodes, out_barcodes)
 
 
 def extract(bam, fasta):
@@ -111,6 +129,12 @@ def main():
     stage = commands.add_parser("prepare")
     for name in ("in_barcodes", "in_positions", "out_barcodes", "out_positions"):
         stage.add_argument(name)
+    stage = commands.add_parser("barcodes")
+    stage.add_argument("in_barcodes")
+    stage.add_argument("out_barcodes")
+    stage = commands.add_parser("positions")
+    for name in ("in_barcodes", "in_positions", "out_positions"):
+        stage.add_argument(name)
     stage = commands.add_parser("extract")
     stage.add_argument("bam")
     stage.add_argument("fasta")
@@ -120,7 +144,8 @@ def main():
     stage.add_argument("threads", type=int)
     args = vars(parser.parse_args())
     action = args.pop("action")
-    {"prepare": prepare, "extract": extract, "subtract": subtract}[action](**args)
+    {"prepare": prepare, "barcodes": prepare_barcodes, "positions": prepare_positions,
+     "extract": extract, "subtract": subtract}[action](**args)
 
 
 if __name__ == "__main__":
