@@ -1,0 +1,138 @@
+"""Draw an editable schematic for the SpatialMicrobe quick start."""
+
+import argparse
+from pathlib import Path
+
+import matplotlib as mpl
+from matplotlib.figure import Figure
+from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
+
+
+INK, GRAY = "#1A2530", "#526372"
+TEAL, PURPLE = "#087268", "#5D4C86"
+PALE, RULE = "#E1F2EC", "#BFCDD1"
+HOST = "#385E87"
+CLUSTERED = {(1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 1)}
+SHUFFLED = {(0, 0), (0, 4), (1, 2), (2, 3), (3, 0), (3, 4)}
+
+
+def text(ax, xy, content, size, *, color=INK, weight="normal", align="left"):
+    ax.text(*xy, content, fontsize=size, color=color, weight=weight,
+            ha=align, va="center", linespacing=1.35)
+
+
+def arrow(ax, start, end, color=GRAY, *, dashed=False):
+    ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=11,
+                                 lw=1.2, color=color, linestyle="--" if dashed else "-"))
+
+
+def draw_matrix(ax, x, y, rows):
+    patterns = ((1, 1, 1, 1, 1, 1, 0), (1, 1, 1, 0, 1, 1, 1), (0, 0, 1, 0, 1, 1, 0))
+    for row, name in enumerate(rows):
+        text(ax, (x - 9, y + row * 23 + 8), name, 9, align="right")
+        for col, positive in enumerate(patterns[row]):
+            ax.add_patch(Rectangle((x + col * 19, y + row * 23), 16, 16,
+                                   facecolor=TEAL if positive else PALE,
+                                   edgecolor=TEAL if positive else RULE, lw=0.7))
+
+
+def draw_spots(ax, x, y, positives, color, connected=False):
+    if connected:
+        for row, col in positives:
+            for rr, cc in ((row + 1, col), (row, col + 1)):
+                if (rr, cc) in positives:
+                    ax.plot([x + col * 15, x + cc * 15], [y + row * 15, y + rr * 15], color=color, lw=1.3)
+    for row in range(4):
+        for col in range(5):
+            positive = (row, col) in positives
+            ax.add_patch(Circle((x + col * 15, y + row * 15), 3.55 if positive else 2.45,
+                                facecolor=color if positive else "white", edgecolor=color if positive else GRAY,
+                                linewidth=0.8, zorder=4))
+
+
+def draw_upstream(ax):
+    text(ax, (40, 114), "GENERATE COUNTS FROM READS", 9, color=TEAL, weight="bold")
+    text(ax, (40, 151), "Spatial experiment", 14, weight="bold")
+    inputs = [(181, "Spatial transcriptomics reads"), (207, "Histology image"), (233, "Host reference genome")]
+    for y, item in inputs:
+        ax.add_patch(Circle((46, y), 3.3, facecolor="white", edgecolor=TEAL, linewidth=1.05))
+        text(ax, (60, y), item, 10.5, color=GRAY)
+    arrow(ax, (252, 198), (290, 198))
+
+    text(ax, (312, 151), "Align and split reads", 14, weight="bold")
+    text(ax, (312, 181), "QC and alignment", 10.5, color=GRAY)
+    text(ax, (312, 207), "Space Ranger / STAR → BAM", 10.5, color=GRAY)
+    text(ax, (312, 233), "Split reads by host alignment", 10.5, color=GRAY)
+    ax.plot([518, 553, 553], [198, 198, 152], lw=1.2, color=GRAY)
+    ax.vlines(553, 198, 242, colors=GRAY, lw=1.2)
+    arrow(ax, (553, 152), (602, 152), HOST)
+    arrow(ax, (553, 242), (602, 242), TEAL)
+
+    text(ax, (626, 127), "HOST CONTEXT", 8.75, color=HOST, weight="bold")
+    text(ax, (626, 152), "Host-mapped reads", 14, weight="bold")
+    text(ax, (626, 177), "Gene expression and SPOTlight cell-type fractions", 10.5, color=GRAY)
+
+    text(ax, (626, 216), "MICROBIAL INPUT", 8.75, color=TEAL, weight="bold")
+    text(ax, (626, 242), "Initially unmapped reads", 14, weight="bold")
+    text(ax, (626, 267), "Recheck host alignments and classify with Kraken2, PathSeq or SMTa", 10.1, color=GRAY)
+    text(ax, (626, 290), "Summarize microbial counts by spot and carry forward the coordinates", 10.1, color=GRAY)
+
+
+def draw(output):
+    with mpl.rc_context({"font.family": "sans-serif", "font.sans-serif": ["Arial", "DejaVu Sans"],
+                         "svg.fonttype": "none", "svg.hashsalt": "spatialmicrobe"}):
+        fig = Figure(figsize=(11.4, 5.57), facecolor="white")
+        ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(557, 0), aspect="equal")
+        ax.set_axis_off()
+
+        text(ax, (40, 35), "Spatial aggregation as a filter", 24, weight="bold")
+        text(ax, (40, 66), "SpatialMicrobe workflow", 11.5, color=GRAY)
+        ax.hlines(90, 40, 1100, colors=RULE, lw=1.15)
+
+        draw_upstream(ax)
+        ax.hlines(311, 40, 1100, colors=RULE, lw=1)
+        text(ax, (40, 336), "SCORE AND FILTER A MATRIX", 9, color=TEAL, weight="bold")
+        text(ax, (312, 336), "Use your own count matrix or the counts generated above", 10, color=GRAY)
+
+        # Localize the layout of the lower panel so upstream edits do not move its elements.
+        lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(443, -114), aspect="equal")
+        lower.set_axis_off()
+        ax = lower
+
+        columns = [(40, "Microbial input"), (314, "Calculate SMAS"),
+                   (631, "Apply a cutoff"), (878, "Filtered counts")]
+        for x, heading in columns:
+            text(ax, (x, 257), heading, 15, weight="bold")
+
+        draw_matrix(ax, 84, 291, ("A", "B", "C"))
+        text(ax, (40, 374), "Microbes × spots or bins", 10.25)
+        text(ax, (40, 394), "with matching coordinates", 10.25, color=GRAY)
+        arrow(ax, (226, 318), (285, 318))
+
+        text(ax, (356, 285), "Observed", 9.5, color=TEAL, weight="bold", align="center")
+        text(ax, (490, 285), "Permuted", 9.5, color=PURPLE, weight="bold", align="center")
+        draw_spots(ax, 327, 303, CLUSTERED, TEAL, connected=True)
+        draw_spots(ax, 460, 303, SHUFFLED, PURPLE)
+        ax.vlines(423, 289, 358, colors=RULE, lw=1)
+        text(ax, (314, 374), "Compare connected positives", 10.25)
+        text(ax, (314, 394), "at fixed positive-spot count", 10.25, color=GRAY)
+        arrow(ax, (549, 318), (604, 318))
+
+        ax.hlines(326, 631, 799, colors=RULE, lw=2)
+        ax.hlines(326, 715, 799, colors=TEAL, lw=2.5)
+        ax.vlines(715, 310, 341, colors=GRAY, lw=1.05, linestyles="--")
+        ax.scatter([658, 685, 774], [326] * 3, s=42, c=["white", "white", TEAL], edgecolors=[GRAY, GRAY, TEAL], zorder=3)
+        text(ax, (631, 374), "Export scores for all microbes", 10.25)
+        text(ax, (631, 394), "Keep rows with SMAS > cutoff", 10.25, color=GRAY)
+        arrow(ax, (813, 318), (854, 318))
+
+        draw_matrix(ax, 918, 315, ("A",))
+        text(ax, (878, 374), "Retained microbial rows", 10.25)
+        text(ax, (878, 394), "Original spatial counts", 10.25, color=GRAY)
+        fig.savefig(output, facecolor="white")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, nargs="?", default=Path(__file__).with_name("spatialmicrobe-workflow.svg"))
+    draw(parser.parse_args().output)
