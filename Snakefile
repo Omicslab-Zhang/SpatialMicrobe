@@ -237,6 +237,7 @@ rule kraken2_matrices:
         assignments=result("kraken2/kraken2.tsv"),
         report=result("kraken2/kraken2_report.tsv"),
         barcodes=result("visium/barcodes.tsv"),
+        combined_exclusions=lambda wc: optional_reference("kraken2", "exclusions"),
         excludes=lambda wc: optional_reference("kraken2", "exclude_taxids"),
         taxonomy=lambda wc: optional_reference("kraken2", "taxonomy_names"),
         exclude_genus=lambda wc: optional_reference("kraken2", "exclude_genus_names")
@@ -247,6 +248,7 @@ rule kraken2_matrices:
         species_ids=result("kraken2/species_taxid_counts.tsv")
     params:
         script=str(SCRIPTS / "kraken_counts.py"),
+        combined_exclusions=lambda wc, input: input.combined_exclusions[0] if input.combined_exclusions else "",
         exclude=lambda wc, input: input.excludes[0] if input.excludes else "",
         taxonomy=lambda wc, input: input.taxonomy[0] if input.taxonomy else "",
         exclude_genus=lambda wc, input: input.exclude_genus[0] if input.exclude_genus else "",
@@ -257,6 +259,7 @@ rule kraken2_matrices:
         "python {params.script:q} {input.assignments:q} {input.report:q} {input.barcodes:q} "
         "{output.genus:q} {output.species:q} {output.genus_ids:q} {output.species_ids:q} "
         "{params.min_spots} --exclude={params.exclude:q} --taxonomy={params.taxonomy:q} "
+        "--exclusions={params.combined_exclusions:q} "
         "--exclude-genus-names={params.exclude_genus:q} > {log:q} 2>&1"
 
 

@@ -29,20 +29,19 @@ SMAS 的未变换 LCF 是符合最小规模的阳性连通簇覆盖的 spot 数�
 
 ## 直接复用研究组的过滤文件
 
-这三个文件可按原结构使用。它们由 Kraken2 分类后的计数汇总读取。
+计数汇总读取一份去重后的排除表和一份分类参考表。合并表保留新版名单的 taxid 集合和旧版名单的精确名称集合。
 
-| 101 上使用的文件名 | YAML 键，均在 `references.kraken2` 下 | 读取约定 |
+| 文件名 | YAML 键，均在 `references.kraken2` 下 | 读取约定 |
 |---|---|---|
-| `animals_plantae_entries_new.txt` | `exclude_taxids` | 单列 taxid，或制表符分隔的分类名、taxid、rank。使用时按文件列出的 taxid 排除物种层级命中和被排除的属 taxid。 |
+| `animals_plantae_exclusions.tsv` | `exclusions` | 每行一个 `taxid`。非空的 `genus_name` 同时用于精确匹配，只影响命名的属矩阵，包括同名分类。 |
 | `taxDB_data_rev.csv` | `taxonomy_names` | 表头包含 `taxID,higher_ID,name,rank`。通过父节点查找属祖先，并给物种和属矩阵提供名称。 |
-| `animals_plantae_entries.txt` | `exclude_genus_names` | 读取 TSV 第一列，按完整名称做精确匹配，只影响命名的属矩阵。该历史规则会覆盖同名分类。 |
 
-这三个键在公开模板中默认为 `null`。未配置 `exclude_taxids` 时，代码根据 Kraken2 报告的缩进谱系排除 Metazoa（33208）和 Viridiplantae（33090）分支。提供 `exclude_taxids` 后，过滤口径由所给名单控制。未配置 `taxonomy_names` 时，从 Kraken2 报告读取名称和祖先属。命名矩阵还去除以 `synthetic`、`unclassified`、`uncultured`、`environmental samples` 开头的名称。PathSeq 和 SMTa 使用各自的库及谱系规则，SMAS 使用各自分支输出的属矩阵。
+使用 v1 文件或自定义名单时，可在基础配置中使用 `exclude_taxids` 和 `exclude_genus_names`，并省略 `exclusions`。叠加 v2 研究配置会清空这两个旧设置。未提供合并表或 taxid 名单时，代码根据 Kraken2 报告的缩进谱系排除 Metazoa（33208）和 Viridiplantae（33090）分支。未配置 `taxonomy_names` 时，从 Kraken2 报告读取名称和祖先属。命名矩阵还去除以 `synthetic`、`unclassified`、`uncultured`、`environmental samples` 开头的名称。PathSeq 和 SMTa 使用各自的库及谱系规则，SMAS 使用各自分支输出的属矩阵。
 
-使用研究组过滤文件时，[下载压缩包](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz)并在仓库根目录解压。`config/config.yaml` 需要填写 PlusPF 数据库、CHM13 索引和样本表的实际路径，三个过滤文件的路径由示例叠加配置提供。[软件安装和参考库下载说明](docs/full-workflow.md#download-reference-databases)
+在仓库根目录解压。`config/config.yaml` 需要填写 PlusPF 数据库、CHM13 索引和样本表的实际路径。示例叠加配置会读取解压后的两份数据文件。 [下载过滤包](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz) · [软件安装和参考库下载说明](docs/full-workflow.md#download-reference-databases)
 
 ```bash
-tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
+tar -xzf spatialmicrobe_kraken2_filters_v2.tar.gz
 snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
 snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
 ```
@@ -63,9 +62,8 @@ references:
   kraken2:
     db: /path/to/kraken2_pluspf
     host_bowtie2_prefix: /path/to/CHM13
-    exclude_taxids: references/kraken2/animals_plantae_entries_new.txt
+    exclusions: references/kraken2/animals_plantae_exclusions.tsv
     taxonomy_names: references/kraken2/taxDB_data_rev.csv
-    exclude_genus_names: references/kraken2/animals_plantae_entries.txt
 
 smas:
   enabled: true
@@ -75,7 +73,7 @@ smas:
   threshold: 0.0
 ```
 
-`taxDB_data_rev.csv` 的原始快照约 120 MiB。Release 压缩包同时包含三份原表和文件校验值，解压后即可使用上述配置。 [过滤包版本和校验值](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/tag/filters-v1)
+`taxDB_data_rev.csv` 的原始快照约 120 MiB。Release 压缩包包含合并排除表、分类参考表和各文件的校验值。 [过滤包版本和校验值](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/tag/filters-v2)
 
 ## 独立运行 SMAS
 

@@ -21,10 +21,10 @@ Set up the [Snakemake environment, sample manifest and classifier databases](doc
 snakemake genus_matrices --configfile config/config.yaml --cores 16 --rerun-incomplete
 ```
 
-For the study's Kraken2 filters, [download the prepared archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz) and extract it from the repository root. The preset provides the three paths automatically. The archive contains `animals_plantae_entries_new.txt`, `taxDB_data_rev.csv` and the historical genus-name list `animals_plantae_entries.txt`.
+For the study's Kraken2 filters, extract the downloaded archive from the repository root. The preset uses `animals_plantae_exclusions.tsv` for both taxid and historical genus-name exclusions, and `taxDB_data_rev.csv` for taxonomy. [Download the filter archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz)
 
 ```bash
-tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
+tar -xzf spatialmicrobe_kraken2_filters_v2.tar.gz
 snakemake genus_matrices \
   --configfile config/config.yaml config/kraken2.study.example.yaml \
   --cores 16 --rerun-incomplete
