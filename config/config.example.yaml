@@ -1,0 +1,51 @@
+samples: config/samples.example.tsv
+output_dir: results
+methods: [kraken2]
+
+threads:
+  bowtie2: 8
+  kraken2: 8
+  pathseq: 1
+  smta: 16
+
+memory_mb:
+  kraken2: 100000
+  pathseq: 65000
+  smta: 32000
+
+kraken2:
+  confidence: 0.05
+  memory_mapping: false
+
+pathseq:
+  heap_gb: 48
+  min_clipped_read_length: 60
+
+min_positive_spots: 2
+
+smas:
+  enabled: true
+  permutations: 300
+  seed: 42
+  score_column: SMAS_pos_raw
+  threshold: 0.0
+
+references:
+  kraken2:
+    db: databases/kraken2/pluspf
+    host_bowtie2_prefix: databases/chm13/CHM13
+    # Use config/kraken2.study.example.yaml with the study Release archive.
+    exclude_taxids: null
+    taxonomy_names: null
+    exclude_genus_names: null
+  pathseq:
+    host_bwa_image: databases/pathseq/pathseq_host.fa.img
+    host_kmers: databases/pathseq/pathseq_host.bfi
+    microbe_bwa_image: databases/pathseq/pathseq_microbe.fa.img
+    microbe_dict: databases/pathseq/pathseq_microbe.dict
+    taxonomy: databases/pathseq/pathseq_taxonomy.db
+  smta:
+    src: vendor/SMTa/src
+    blast_db: databases/blast/nt
+
+executables: {}

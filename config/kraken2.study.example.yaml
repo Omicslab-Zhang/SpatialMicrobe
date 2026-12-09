@@ -1,0 +1,7 @@
+# Apply after config/config.yaml from the repository root.
+# Extract spatialmicrobe_kraken2_filters_v1.tar.gz before running.
+references:
+  kraken2:
+    exclude_taxids: references/kraken2/animals_plantae_entries_new.txt
+    exclude_genus_names: references/kraken2/animals_plantae_entries.txt
+    taxonomy_names: references/kraken2/taxDB_data_rev.csv
