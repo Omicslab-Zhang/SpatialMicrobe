@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-09T14:49:21.517061</dc:date>
+    <dc:date>2026-12-09T15:32:09.503882</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -104,7 +104,7 @@ L 792 64.8
 " clip-path="url(#pfac3ecc3a0)" style="fill: none; stroke: #bfcdd1; stroke-width: 1.15"/>
    </g>
    <g id="line2d_1">
-    <path d="M 372.96 142.56 
+    <path d="M 393.12 142.56 
 L 398.16 142.56 
 L 398.16 109.44 
 " clip-path="url(#pfac3ecc3a0)" style="fill: none; stroke: #526372; stroke-width: 1.2; stroke-linecap: square"/>
@@ -126,7 +126,7 @@ L 792 223.92
     <text style="font-size: 11.5px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="28.8" y="50.563008" transform="rotate(-0 28.8 50.563008)">SpatialMicrobe workflow</text>
    </g>
    <g id="text_3">
-    <text style="font-weight: 700; font-size: 9px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #087268" x="28.8" y="84.412969" transform="rotate(-0 28.8 84.412969)">GENERATE COUNTS FROM READS</text>
+    <text style="font-weight: 700; font-size: 9px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #087268" x="28.8" y="84.412969" transform="rotate(-0 28.8 84.412969)">1  GENERATE A MICROBIAL GENUS MATRIX</text>
    </g>
    <g id="text_4">
     <text style="font-weight: 700; font-size: 14px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #1a2530" x="28.8" y="112.434375" transform="rotate(-0 28.8 112.434375)">Spatial experiment</text>
@@ -147,7 +147,7 @@ L 792 223.92
     <text style="font-size: 10.5px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="133.040156" transform="rotate(-0 224.64 133.040156)">QC and alignment</text>
    </g>
    <g id="text_10">
-    <text style="font-size: 10.5px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="151.756875" transform="rotate(-0 224.64 151.756875)">Space Ranger / STAR → BAM</text>
+    <text style="font-size: 10.1px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="151.653375" transform="rotate(-0 224.64 151.653375)">Space Ranger / Cell Ranger → BAM</text>
    </g>
    <g id="text_11">
     <text style="font-size: 10.5px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="170.476875" transform="rotate(-0 224.64 170.476875)">Split reads by host alignment</text>
@@ -171,13 +171,13 @@ L 792 223.92
     <text style="font-size: 10.1px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="450.72" y="194.853375" transform="rotate(-0 450.72 194.853375)">Recheck host alignments and classify with Kraken2, PathSeq or SMTa</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 10.1px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="450.72" y="211.413375" transform="rotate(-0 450.72 211.413375)">Summarize microbial counts by spot and carry forward the coordinates</text>
+    <text style="font-size: 10.1px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="450.72" y="211.413375" transform="rotate(-0 450.72 211.413375)">Summarize genus counts by spot or cell barcode</text>
    </g>
    <g id="text_19">
-    <text style="font-weight: 700; font-size: 9px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #087268" x="28.8" y="244.252969" transform="rotate(-0 28.8 244.252969)">SCORE AND FILTER A MATRIX</text>
+    <text style="font-weight: 700; font-size: 9px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #087268" x="28.8" y="244.252969" transform="rotate(-0 28.8 244.252969)">2  SCORE AND FILTER A MATRIX</text>
    </g>
    <g id="text_20">
-    <text style="font-size: 10px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="244.446563" transform="rotate(-0 224.64 244.446563)">Use your own count matrix or the counts generated above</text>
+    <text style="font-size: 10px; font-family: 'Arial', 'DejaVu Sans', sans-serif; text-anchor: start; fill: #526372" x="224.64" y="244.5075" transform="rotate(-0 224.64 244.5075)">Start with a microbial count matrix and matching spatial coordinates</text>
    </g>
   </g>
   <g id="axes_2">

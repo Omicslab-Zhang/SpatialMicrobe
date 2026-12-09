@@ -51,7 +51,7 @@ def draw_spots(ax, x, y, positives, color, connected=False):
 
 
 def draw_upstream(ax):
-    text(ax, (40, 114), "GENERATE COUNTS FROM READS", 9, color=TEAL, weight="bold")
+    text(ax, (40, 114), "1  GENERATE A MICROBIAL GENUS MATRIX", 9, color=TEAL, weight="bold")
     text(ax, (40, 151), "Spatial experiment", 14, weight="bold")
     inputs = [(181, "Spatial transcriptomics reads"), (207, "Histology image"), (233, "Host reference genome")]
     for y, item in inputs:
@@ -61,9 +61,9 @@ def draw_upstream(ax):
 
     text(ax, (312, 151), "Align and split reads", 14, weight="bold")
     text(ax, (312, 181), "QC and alignment", 10.5, color=GRAY)
-    text(ax, (312, 207), "Space Ranger / STAR → BAM", 10.5, color=GRAY)
+    text(ax, (312, 207), "Space Ranger / Cell Ranger → BAM", 10.1, color=GRAY)
     text(ax, (312, 233), "Split reads by host alignment", 10.5, color=GRAY)
-    ax.plot([518, 553, 553], [198, 198, 152], lw=1.2, color=GRAY)
+    ax.plot([546, 553, 553], [198, 198, 152], lw=1.2, color=GRAY)
     ax.vlines(553, 198, 242, colors=GRAY, lw=1.2)
     arrow(ax, (553, 152), (602, 152), HOST)
     arrow(ax, (553, 242), (602, 242), TEAL)
@@ -75,7 +75,7 @@ def draw_upstream(ax):
     text(ax, (626, 216), "MICROBIAL INPUT", 8.75, color=TEAL, weight="bold")
     text(ax, (626, 242), "Initially unmapped reads", 14, weight="bold")
     text(ax, (626, 267), "Recheck host alignments and classify with Kraken2, PathSeq or SMTa", 10.1, color=GRAY)
-    text(ax, (626, 290), "Summarize microbial counts by spot and carry forward the coordinates", 10.1, color=GRAY)
+    text(ax, (626, 290), "Summarize genus counts by spot or cell barcode", 10.1, color=GRAY)
 
 
 def draw(output):
@@ -91,8 +91,8 @@ def draw(output):
 
         draw_upstream(ax)
         ax.hlines(311, 40, 1100, colors=RULE, lw=1)
-        text(ax, (40, 336), "SCORE AND FILTER A MATRIX", 9, color=TEAL, weight="bold")
-        text(ax, (312, 336), "Use your own count matrix or the counts generated above", 10, color=GRAY)
+        text(ax, (40, 336), "2  SCORE AND FILTER A MATRIX", 9, color=TEAL, weight="bold")
+        text(ax, (312, 336), "Start with a microbial count matrix and matching spatial coordinates", 10, color=GRAY)
 
         # Localize the layout of the lower panel so upstream edits do not move its elements.
         lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(443, -114), aspect="equal")
