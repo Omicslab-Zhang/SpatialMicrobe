@@ -1,10 +1,10 @@
 # SpatialMicrobe 输入、参数和过滤文件
 
-如果已有微生物 × spot 或 bin 的计数矩阵和对应的空间坐标，可以直接[计算 SMAS 并过滤矩阵](README.md#calculate-smas-from-an-existing-matrix)。从 Space Ranger 输出生成微生物计数时，请参阅[完整流程](docs/full-workflow.md)。
+从 Space Ranger 或兼容的 Cell Ranger 输出生成微生物属矩阵时，请参阅[流程一](README.md#generate-a-microbial-genus-matrix)。已有微生物 × spot 或 bin 计数矩阵和对应的空间坐标时，使用[流程二计算 SMAS 并过滤矩阵](README.md#calculate-smas-from-an-existing-matrix)。
 
 ## 输入文件
 
-工作流入口为 `Snakefile`。在仓库根目录通过 `--configfile config/config.yaml` 传入配置，使用 `config/config.example.yaml` 作模板。配置中的 `samples` 指向制表符分隔的样本表，`sample_id` 和 `outs_dir` 为必填列。每个样本的 `outs_dir` 指向已有的 Space Ranger 输出。可选列 `bam`、`barcodes`、`positions` 可覆盖对应文件路径。
+工作流入口为 `Snakefile`。使用 `genus_matrices` 目标可直接生成属矩阵，只需要 BAM 和过滤后的 barcode。配置中的 `samples` 指向制表符分隔的样本表，`sample_id` 和 `outs_dir` 为必填列。`outs_dir` 可指向 Space Ranger 或兼容的 `cellranger count` 输出。普通 Cell Ranger 数据的矩阵列是细胞 barcode。可选列 `bam`、`barcodes`、`positions` 可覆盖对应文件路径。只有运行 SMAS 时才需要空间坐标。
 
 | 文件 | 用途与要求 |
 |---|---|
@@ -39,12 +39,12 @@ SMAS 的未变换 LCF 是符合最小规模的阳性连通簇覆盖的 spot 数�
 
 这三个键在公开模板中默认为 `null`。未配置 `exclude_taxids` 时，代码根据 Kraken2 报告的缩进谱系排除 Metazoa（33208）和 Viridiplantae（33090）分支。提供 `exclude_taxids` 后，过滤口径由所给名单控制。未配置 `taxonomy_names` 时，从 Kraken2 报告读取名称和祖先属。命名矩阵还去除以 `synthetic`、`unclassified`、`uncultured`、`environmental samples` 开头的名称。PathSeq 和 SMTa 使用各自的库及谱系规则，SMAS 使用各自分支输出的属矩阵。
 
-使用研究组过滤文件时，在仓库根目录解压 `spatialmicrobe_kraken2_filters_v1.tar.gz`，并在 `config/config.yaml` 中填入 PlusPF 数据库、CHM13 索引和样本表的实际路径。[软件安装和参考库下载说明](docs/full-workflow.md#download-reference-databases)
+使用研究组过滤文件时，[下载压缩包](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz)并在仓库根目录解压。`config/config.yaml` 需要填写 PlusPF 数据库、CHM13 索引和样本表的实际路径，三个过滤文件的路径由示例叠加配置提供。[软件安装和参考库下载说明](docs/full-workflow.md#download-reference-databases)
 
 ```bash
 tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
-snakemake --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
-snakemake --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
+snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
+snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
 ```
 
 也可在自己的配置文件中填写以下路径。
@@ -75,7 +75,7 @@ smas:
   threshold: 0.0
 ```
 
-`taxDB_data_rev.csv` 的原始快照约 120 MiB。发布时可把三份文件一并放到 GitHub Release 附件，附版本、来源和 SHA-256。用户解压后可直接指定以上三个路径。GitHub 普通 Git 仓库会拦截大于 100 MiB 的单文件。 [GitHub 文件大小说明](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)
+`taxDB_data_rev.csv` 的原始快照约 120 MiB。Release 压缩包同时包含三份原表和文件校验值，解压后即可使用上述配置。 [过滤包版本和校验值](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/tag/filters-v1)
 
 ## 独立运行 SMAS
 

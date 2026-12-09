@@ -117,6 +117,11 @@ def final_targets():
     return files
 
 
+def genus_targets():
+    return [str(OUT / sample / method / "genus_counts.tsv")
+            for sample in SAMPLES for method in METHODS]
+
+
 wildcard_constraints:
     sample="[A-Za-z0-9][A-Za-z0-9_.-]*",
     method="kraken2|pathseq|smta"
@@ -127,20 +132,37 @@ rule all:
         final_targets()
 
 
+rule genus_matrices:
+    input:
+        genus_targets()
+
+
+rule prepare_barcodes:
+    input:
+        barcodes=barcodes
+    output:
+        barcodes=result("visium/barcodes.tsv")
+    params:
+        script=str(SCRIPTS / "visium.py")
+    log:
+        result("logs/prepare_barcodes.log")
+    shell:
+        "python {params.script:q} barcodes {input.barcodes:q} {output.barcodes:q} > {log:q} 2>&1"
+
+
 rule prepare_visium:
     input:
-        barcodes=barcodes,
+        barcodes=result("visium/barcodes.tsv"),
         positions=positions
     output:
-        barcodes=result("visium/barcodes.tsv"),
         positions=result("visium/tissue_positions.csv")
     params:
         script=str(SCRIPTS / "visium.py")
     log:
         result("logs/prepare_visium.log")
     shell:
-        "python {params.script:q} prepare {input.barcodes:q} {input.positions:q} "
-        "{output.barcodes:q} {output.positions:q} > {log:q} 2>&1"
+        "python {params.script:q} positions {input.barcodes:q} {input.positions:q} "
+        "{output.positions:q} > {log:q} 2>&1"
 
 
 rule extract_unmapped:

@@ -4,12 +4,31 @@ SpatialMicrobe uses the **Spatial Microbial Aggregation Score (SMAS)** to filter
 
 | What you have | Where to start |
 |---|---|
-| A microbial count matrix and matching spot or bin coordinates | [Calculate SMAS and filter the matrix](#calculate-smas-from-an-existing-matrix) |
-| 10x Visium Space Ranger outputs and no microbial count matrix yet | [Generate microbial counts with Snakemake](docs/full-workflow.md) |
+| Space Ranger or compatible Cell Ranger outputs | [1. Generate a microbial genus matrix](#generate-a-microbial-genus-matrix) |
+| A microbial count matrix and matching spot or bin coordinates | [2. Calculate SMAS and filter the matrix](#calculate-smas-from-an-existing-matrix) |
 
 ![Read alignment separates the host transcriptome from microbial identification. The microbial branch or an existing spot/bin matrix supplies SMAS, which compares positive components with permutations and exports scores and filtered counts.](docs/figures/spatialmicrobe-workflow.svg)
 
 *Workflow schematic. The host branch shows the broader study context. The stand-alone SMAS entry and the Snakemake microbial workflow are provided here.*
+
+## Generate a microbial genus matrix
+
+Start with the aligned BAM and filtered barcode list from Space Ranger or a compatible `cellranger count` run. The workflow uses the corrected `CB` and `UB` tags on eligible reads. Matrix columns are spots for Space Ranger or cell barcodes for ordinary Cell Ranger data. Coordinates are optional for this route. [Space Ranger outputs](https://www.10xgenomics.com/support/software/space-ranger/latest/tutorials/outputs/output-overview) · [Cell Ranger BAM tags](https://www.10xgenomics.com/support/software/cell-ranger/latest/analysis/outputs/cr-outputs-bam)
+
+Set up the [Snakemake environment, sample manifest and classifier databases](docs/full-workflow.md). Then run the `genus_matrices` target. The output for each selected method is `results/<sample_id>/<method>/genus_counts.tsv`.
+
+```bash
+snakemake genus_matrices --configfile config/config.yaml --cores 16 --rerun-incomplete
+```
+
+For the study's Kraken2 filters, [download the prepared archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v1/spatialmicrobe_kraken2_filters_v1.tar.gz) and extract it from the repository root. The preset provides the three paths automatically. The archive contains `animals_plantae_entries_new.txt`, `taxDB_data_rev.csv` and the historical genus-name list `animals_plantae_entries.txt`.
+
+```bash
+tar -xzf spatialmicrobe_kraken2_filters_v1.tar.gz
+snakemake genus_matrices \
+  --configfile config/config.yaml config/kraken2.study.example.yaml \
+  --cores 16 --rerun-incomplete
+```
 
 ## Calculate SMAS from an existing matrix
 
@@ -49,9 +68,7 @@ Use one section and one spatial resolution per run. When a sparse export omits a
 
 The study default `SMAS_pos_raw` uses the untransformed fraction with positive locations as its denominator. Its strict `> 0` cutoff reproduces the study setting. SMAS measures spatial aggregation in the supplied matrix.
 
-## Generate counts from Space Ranger output
-
-The [full workflow guide](docs/full-workflow.md) covers BAM and barcode inputs, the Kraken2, PathSeq and SMTa Snakemake branches, software installation, reference databases and the study Kraken2 filter configuration. Each selected branch can pass its genus-level matrix through the same SMAS script. See [validation](VALIDATION.md) and [the Chinese input and filtering guide](INPUTS_AND_FILTERING.zh-CN.md).
+See [validation](VALIDATION.md) and [the Chinese input and filtering guide](INPUTS_AND_FILTERING.zh-CN.md) for additional details.
 
 ## Figure source
 
