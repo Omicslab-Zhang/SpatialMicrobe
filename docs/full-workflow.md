@@ -18,6 +18,15 @@ cp config/samples.example.tsv config/samples.tsv
 
 If you already have the tools installed elsewhere, activate that environment or set full paths under `executables`. For example, set `kraken2: /opt/kraken2/bin/kraken2` within that map. The SMTa branch also requires the `src/` directory from an SMTa checkout. [Upstream SMTa repository](https://github.com/affinis/SMTa)
 
+For the study's Kraken2 filters, extract the downloaded archive from the repository root. The preset uses `animals_plantae_exclusions.tsv` for both taxid and historical genus-name exclusions, and `taxDB_data_rev.csv` for taxonomy. [Download the filter archive](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz)
+
+```bash
+tar -xzf spatialmicrobe_kraken2_filters_v2.tar.gz
+snakemake genus_matrices \
+  --configfile config/config.yaml config/kraken2.study.example.yaml \
+  --cores 16 --rerun-incomplete
+```
+
 ## Prepare Space Ranger or Cell Ranger samples
 
 Set `samples: config/samples.tsv` in the copied configuration and replace the example row with one row per sample. The `sample_id` must be unique. The `outs_dir` points to the existing `outs` directory. Paths are interpreted relative to the working directory unless absolute. Optional manifest columns `bam`, `barcodes` and `positions` override discovery for a sample.
@@ -109,6 +118,6 @@ Configure each section independently. Under `deconvolution`, provide `reference_
 
 The built-in model intersects genes by ID, excludes reference cells with zero shared-gene counts, and averages raw counts per gene within each annotated type. For each eligible spot it fits the shared-gene count vector to a nonnegative linear combination of these type profiles, then divides each coefficient by their sum. Keeping differences in average reference library size lets the coefficients approximate relative cell numbers when per-cell capture and RNA content transfer between reference and tissue. Platform differences, similar profiles and missing reference types can bias the estimates. The fractions sum to one across represented types. Exact rank deficiency stops the fit. [SciPy NNLS](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.nnls.html)
 
-The section output contains `cell_proportions.tsv` (one row per eligible barcode), `deconvolution_reference.tsv` (shared gene and reference cell counts), and `deconvolution_qc.tsv` (per-spot status). A missing spatial barcode, zero shared-gene counts or no fitted reference signal yields missing fractions. Select a type in `association.cell_column`; analysis 7 excludes missing fractions and uses `cluster` and `host_counts` from metadata. To reuse fractions, replace the entire `deconvolution` block with `cell_proportions` pointing to a TSV/CSV containing `barcode` and named fraction columns. Imported rows are matched by barcode, extra rows are ignored, and missing spots remain missing. A fraction column already in metadata needs neither section option. Cluster-membership mode works independently of these inputs. [Reference and import commands](../README.md#optional-cell-type-deconvolution)
+The section output contains `cell_proportions.tsv` (one row per eligible barcode), `deconvolution_reference.tsv` (shared gene and reference cell counts), and `deconvolution_qc.tsv` (per-spot status). A missing spatial barcode, zero shared-gene counts or no fitted reference signal yields missing fractions. Select a type in `association.cell_column`; analysis 7 excludes missing fractions and uses `cluster` and `host_counts` from metadata. To reuse fractions, replace the entire `deconvolution` block with `cell_proportions` pointing to a TSV/CSV containing `barcode` and named fraction columns. Imported rows are matched by barcode, extra rows are ignored, and missing spots remain missing. A fraction column already in metadata needs neither section option. Cluster-membership mode works independently of these inputs. [Reference configuration](../examples/downstream/with-reference.json) · [Import configuration](../examples/downstream/import-fractions.json)
 
 Each module writes a PDF, a 300 dpi PNG and the associated numerical table or tables. Text defaults to 14 pt and legends to 16 pt. Set `font_size` and `legend_font_size` in the configuration to change them independently. [Runnable example](../examples/downstream/plots.json) · [Input columns and settings in Chinese](post-smas.zh-CN.md)

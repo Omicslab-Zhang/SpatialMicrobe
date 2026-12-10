@@ -1,10 +1,21 @@
 # SMAS 后的可选下游分析
 
-每次运行读取一个 JSON 配置，`plots` 数组决定生成哪些图。每张图导出可在 Illustrator 中打开的 PDF 和 300 dpi PNG，另有用于复核数值的 TSV。每张切片独立按 barcode 对齐。示例使用仓库的 36 个合成 bin，宿主表达、cluster 和细胞比例也是用于演示的合成值。
+单张切片可以直接在命令行指定输入、图型和参数。每张图导出 PDF、300 dpi PNG 和用于复核数值的 TSV。所有输入按 barcode 对齐。
+
+```bash
+conda env create -f environment.plots.yml
+conda activate spatialmicrobe-plots
+python plot_spatial.py --counts my_counts.tsv --coordinates my_spots.tsv \
+  --plots qc spatial --microbes Fusobacterium --out results/my_section
+```
+
+例如要增加按 cluster 统计的检出气泡图，可在 `--plots` 后加入 `bubble`，并用 `--metadata` 提供含 `barcode` 和 `cluster` 的表。基因图通过 `--expression` 和 `--genes` 指定；图例字号可用 `--legend-font-size` 调整。[真实口腔癌示例及全部命令](../examples/oral-cancer/README.md)
+
+下文的 JSON 入口适合多切片批处理、从单细胞参考估计比例或复用已有配置。`plots` 数组决定生成哪些图。JSON 教学示例使用 36 个合成 bin。
 
 ## 从已有结果开始
 
-先完成根目录 README 的 SMAS 示例，生成 `results/smas/filtered_counts.tsv`。在仓库根目录执行：
+先完成 [SMAS 示例](smas.md)，生成 `results/smas/filtered_counts.tsv`。在仓库根目录执行：
 
 ```bash
 conda env create -f environment.plots.yml
