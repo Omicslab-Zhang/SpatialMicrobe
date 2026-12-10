@@ -84,3 +84,9 @@ python workflow/scripts/smas.py genus_counts.tsv coordinates.csv \
   smas_genus.csv genus_smas_filtered.tsv --sample-id sample_01 \
   --permutations 300 --seed 42 --score-column SMAS_pos_raw --threshold 0
 ```
+
+## SMAS 筛选后的八项可选分析
+
+将上一步的 `genus_smas_filtered.tsv` 填入配置的 `counts` 字段，再用 `plots` 选择组织 QC、空间图、cluster 检出比例气泡图、基因表达热图、Scanpy TrackPlot、相关性、细胞类型关联或两区域比较。若要换阈值，提供过滤前的矩阵、同一切片的评分表及新阈值即可复用已有评分。
+
+例如，`"plots": ["spatial", "bubble"]` 只输出空间图和气泡图。气泡面积对应所选菌在该 cluster 的阳性 spot 数除以有效 spot 数。选择细胞类型关联时，提供去卷积比例列或指定 cluster，并为深度校正提供宿主计数。[八项方法、输入字段及运行命令](docs/post-smas.zh-CN.md) · [可直接修改的配置](examples/downstream/plots.json)

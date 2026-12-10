@@ -6,10 +6,11 @@ SpatialMicrobe uses the **Spatial Microbial Aggregation Score (SMAS)** to filter
 |---|---|
 | Space Ranger or compatible Cell Ranger outputs | [1. Generate a microbial genus matrix](#generate-a-microbial-genus-matrix) |
 | A microbial count matrix and matching spot or bin coordinates | [2. Calculate SMAS and filter the matrix](#calculate-smas-from-an-existing-matrix) |
+| SMAS scores or filtered counts | [3. Choose downstream plots](#choose-downstream-plots-after-smas) · [Methods](docs/full-workflow.md#post-smas-analysis-methods) · [中文指南](docs/post-smas.zh-CN.md) |
 
-![Read alignment separates the host transcriptome from microbial identification. The microbial branch or an existing spot/bin matrix supplies SMAS, which compares positive components with permutations and exports scores and filtered counts.](docs/figures/spatialmicrobe-workflow.svg)
+![SpatialMicrobe workflow from microbial counting through SMAS threshold selection to eight optional downstream analyses.](docs/figures/spatialmicrobe-workflow.svg)
 
-*Workflow schematic. The host branch shows the broader study context. The stand-alone SMAS entry and the Snakemake microbial workflow are provided here.*
+Start at the stage that matches your inputs. For downstream analysis, supply host expression, cluster labels or cell-type estimates as required by the plots you select.
 
 ## Generate a microbial genus matrix
 
@@ -74,6 +75,10 @@ See [validation](VALIDATION.md) and [the Chinese input and filtering guide](INPU
 
 Use any subset of the eight downstream analyses. The synthetic example starts with the filtered matrix from the SMAS quick start above.
 
+![Eight downstream outputs for the 36-bin synthetic example, including the Scanpy TrackPlot and cell-type association.](docs/figures/post-smas-example.png)
+
+The example shows microbial counts and synthetic host measurements for the same 36 bins. [Calculation methods and denominators](docs/full-workflow.md#post-smas-analysis-methods)
+
 ```bash
 conda env create -f environment.plots.yml
 conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/plots.json results/downstream
@@ -81,6 +86,10 @@ conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples
 
 Edit `plots` in the [example configuration](examples/downstream/plots.json) to select tissue QC and detection bars, spatial feature maps, cluster detection bubbles, gene expression heatmaps, Scanpy cluster-ordered tracks (the SpatialMicrobeDB web renderer), Spearman correlation, cell-type or cluster association, or two-region comparison. Each plot produces a PDF and a 300 dpi PNG alongside numerical TSVs. Gene expression, histology and cell proportions are optional inputs for the relevant modules. Body text defaults to 14 pt and legends to 16 pt. Set `font_size` and `legend_font_size` to adjust them independently. Paths inside the JSON are relative to that file. To reselect a cutoff without repeating permutations, supply the full count matrix, the matching SMAS scores and a numeric threshold. [Inputs, denominators and worked configuration (中文)](docs/post-smas.zh-CN.md)
 
+Cell-type deconvolution is an upstream user step when testing cell-type proportions. Import the estimated spot fractions by barcode, or use existing cluster membership as the association target. [Cell-type and cluster inputs](docs/post-smas.zh-CN.md#是否需要先做细胞去卷积)
+
 ## Figure source
 
 The workflow graphic is editable SVG. Its [Matplotlib source](docs/figures/draw_workflow.py) records the illustrative spot patterns and layout. Figure design followed the Scientific Visualization guidance in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
+
+To rebuild the eight-panel example after the quick start, run `Rscript docs/figures/draw_post_smas_example.R results/downstream/demo docs/figures/post-smas-example.png` in the plotting environment.

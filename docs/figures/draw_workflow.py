@@ -78,15 +78,37 @@ def draw_upstream(ax):
     text(ax, (626, 290), "Summarize genus counts by spot or cell barcode", 10.1, color=GRAY)
 
 
+def draw_downstream(ax):
+    ax.hlines(528, 40, 1100, colors=RULE, lw=1)
+    text(ax, (40, 554), "3  SELECT DOWNSTREAM ANALYSES", 10, color=TEAL, weight="bold")
+    text(ax, (350, 554), "Use retained counts with optional host expression and cell-type estimates", 10, color=GRAY)
+    columns = (
+        ("Tissue and spot QC", "Counts and positive spots", "TrackPlot", "Cluster-ordered tracks"),
+        ("Spatial maps", "Microbial and host features", "Correlation", "Spot-wise Spearman ranks"),
+        ("Detection by cluster", "Positive / eligible spots", "Cell type and microbe", "Adjusted rank associations"),
+        ("Gene expression", "Cluster means within gene", "Compare regions", "Detection in two clusters"),
+    )
+    for j, column in enumerate(columns):
+        x = 40 + j * 267
+        for row in range(2):
+            y = 590 + row * 66
+            ax.vlines(x, y - 8, y + 25, colors=TEAL if row == 0 else HOST, lw=2.6)
+            text(ax, (x + 10, y), column[2 * row], 13, weight="bold")
+            text(ax, (x + 10, y + 20), column[2 * row + 1], 10.5, color=GRAY)
+    ax.hlines(700, 40, 1100, colors=RULE, lw=.8)
+    text(ax, (40, 724), "Outputs", 11, color=TEAL, weight="bold")
+    text(ax, (125, 724), "Vector PDF, 300 dpi PNG and spot-level or summary tables (TSV)", 11)
+
+
 def draw(output):
     with mpl.rc_context({"font.family": "sans-serif", "font.sans-serif": ["Arial", "DejaVu Sans"],
                          "svg.fonttype": "none", "svg.hashsalt": "spatialmicrobe"}):
-        fig = Figure(figsize=(11.4, 5.57), facecolor="white")
-        ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(557, 0), aspect="equal")
+        fig = Figure(figsize=(11.4, 7.5), facecolor="white")
+        ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(750, 0), aspect="equal")
         ax.set_axis_off()
 
-        text(ax, (40, 35), "Spatial aggregation as a filter", 24, weight="bold")
-        text(ax, (40, 66), "SpatialMicrobe workflow", 11.5, color=GRAY)
+        text(ax, (40, 35), "SpatialMicrobe workflow", 24, weight="bold")
+        text(ax, (40, 66), "From microbial counts to SMAS filtering and spatial analysis", 11.5, color=GRAY)
         ax.hlines(90, 40, 1100, colors=RULE, lw=1.15)
 
         draw_upstream(ax)
@@ -95,7 +117,8 @@ def draw(output):
         text(ax, (312, 336), "Start with a microbial count matrix and matching spatial coordinates", 10, color=GRAY)
 
         # Localize the layout of the lower panel so upstream edits do not move its elements.
-        lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(443, -114), aspect="equal")
+        draw_downstream(ax)
+        lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(636, -114), aspect="equal")
         lower.set_axis_off()
         ax = lower
 
@@ -129,7 +152,11 @@ def draw(output):
         draw_matrix(ax, 918, 315, ("A",))
         text(ax, (878, 374), "Retained microbial rows", 10.25)
         text(ax, (878, 394), "Original spatial counts", 10.25, color=GRAY)
-        fig.savefig(output, facecolor="white")
+        fig.savefig(output, facecolor="white", metadata={"Date": None} if Path(output).suffix == ".svg" else None)
+        if Path(output).suffix == ".svg":
+            svg = Path(output)
+            lines = svg.read_text(encoding="utf-8").splitlines()
+            svg.write_bytes(("\n".join(line.rstrip() for line in lines) + "\n").encode("utf-8"))
 
 
 if __name__ == "__main__":

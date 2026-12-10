@@ -87,3 +87,22 @@ The TSV matrices use taxa as rows and filtered barcode identifiers as columns. S
 The workflow ports `run_spmicrobe_kk2_new.rule.py`, `pathseq_pipeline/pathseq.rule.py` and its UMI annotator, `compare/resource_SMTa.py`, `filter_new/sp_to_genus.py`, and `filter_new/filter_SMAs_0901_genus.py`. For a standalone SMAS run on a compatible TSV matrix, see `python workflow/scripts/smas.py --help`.
 
 See [the validation record](../VALIDATION.md) for the full-sample and bounded tests.
+
+## Post-SMAS analysis methods
+
+Choose analyses in the JSON `plots` array. Run them on the filtered matrix, or supply the original microbial matrix and matching score table to select rows with a SMAS score strictly greater than a new threshold. The latter route reuses the permutation results. Each section is processed independently, with spot metadata and expression aligned by barcode. Eligible spots are the matrix barcodes with in-tissue coordinates, or the supplied whitelist intersected with in-tissue coordinates. Whitelisted spots missing from the microbial matrix contribute zero counts. A microbial count of at least one defines detection.
+
+| Module | Calculation and output |
+|---|---|
+| `qc` | Sum counts across all retained taxa per spot. Plot the microbial totals, optional host library counts and optional histology. Rank taxa by the number of positive spots, display the top 20 and export all retained taxa to TSV. |
+| `spatial` | Map each selected microbial count or supplied host expression value to its spot coordinates. An optional image scale registers coordinates to the histology PNG. |
+| `bubble` | Within each cluster, divide positive spots for the selected taxon by all eligible spots in that cluster. Bubble area represents the percentage. The table also reports both counts. |
+| `heatmap` | Average each selected gene's supplied expression over spots in each cluster. Scale the displayed means to 0–1 per gene for colour. Retain unscaled means in the table; constant rows use colour value zero. |
+| `track` | Call Scanpy's `sc.pl.tracksplot`, the renderer used by SpatialMicrobeDB. Group spots by cluster and scale each feature track separately. For TSV inputs, compute the cluster tree from the selected features using Pearson correlation distances and complete linkage when defined. Host genes are optional. |
+| `corr` | Compute pairwise Spearman correlations of the selected features across eligible spots. Use a fixed −1 to +1 scale and mark undefined correlations for constant features in grey. |
+| `association` | Evaluate two outcomes separately: detection across eligible spots and raw count among positive spots. Correlate the residual ranks of the target and outcome after adjusting for host depth rank. For a cell-type proportion, also adjust for cluster. For a cluster-membership target, use its binary indicator and adjust for depth alone. Exclude spots with zero host depth or missing target proportion; report the effective sample size and return NA for an undefined effect. |
+| `regions` | Select two observed clusters. For each taxon and cluster, report the positive count, eligible count and detection percentage. |
+
+**Cell-type deconvolution is an external input.** To test a cell-type proportion, first estimate that proportion outside SpatialMicrobe. Join one 0–1 fraction per spot to the section metadata by barcode alongside `cluster` and `host_counts`, then select the column with `association.cell_column`. Leave unavailable estimates missing. For a cluster-membership question, select `association.cluster` and supply the cluster labels and host counts. This mode and the other seven modules can run without cell-type estimates.
+
+Each module writes a PDF, a 300 dpi PNG and the associated numerical table or tables. Text defaults to 14 pt and legends to 16 pt. Set `font_size` and `legend_font_size` in the configuration to change them independently. [Runnable example](../examples/downstream/plots.json) · [Input columns and settings in Chinese](post-smas.zh-CN.md)

@@ -34,6 +34,12 @@ conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples
 
 ## 自有数据
 
+### 是否需要先做细胞去卷积？
+
+只有在第 7 项中分析**细胞类型比例**时，用户才需要预先估计该比例。SpatialMicrobe 接收外部去卷积结果，当前版本没有从宿主表达矩阵推断细胞组成的步骤。将目标细胞类型的比例按 `barcode` 并入切片的 `metadata`，保留 `cluster` 和 `host_counts` 两列。例如 `Fibroblast` 列的 `0.32` 表示该 spot 的成纤维细胞估计比例为 32%。缺失估计保留为 NA。输入须为 0–1 的比例，直接输入细胞丰度分数或预测细胞数会改变分析含义。
+
+如果研究问题是“属于某个 cluster 的 spot 是否更常检出该菌”，可用 `"association":{"cluster":"3"}`，仅需已有的 cluster 标签和宿主深度。结果解释为该 cluster 成员身份与微生物的关联。其余七个模块均无需细胞去卷积。
+
 | 每张切片的字段 | 格式及作用 |
 |---|---|
 | counts | TSV / CSV，第一列是唯一微生物名，后面每列一个 barcode，值为原始非负计数。对转置输入运行过 SMAS 的用户可直接使用它输出的特征 × spot 矩阵。|
