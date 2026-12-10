@@ -6,4 +6,6 @@ dependencies:
   - r-jsonlite
   - r-png
   - python>=3.10
+  - scipy
+  - pandas
   - scanpy>=1.10,<1.12

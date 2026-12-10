@@ -9,6 +9,7 @@ cfg <- jsonlite::read_json(config, simplifyVector=FALSE)
 # Resolve the companion script before switching to the configuration directory.
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value=TRUE)[1])
 track_script <- file.path(dirname(normalizePath(script)), "trackplot.py")
+deconvolution_script <- file.path(dirname(normalizePath(script)), "deconvolve.py")
 font_pt <- if(is.null(cfg$font_size)) 14 else cfg$font_size
 legend_pt <- if(is.null(cfg$legend_font_size)) max(16,font_pt) else cfg$legend_font_size
 for(size in list(font_pt,legend_pt)){
@@ -42,6 +43,45 @@ matrix_in <- function(path) {
   cn <- ids(names(d)[-1],"matrix barcodes")
   a <- matrix(numbers(as.matrix(d[-1]),path),nrow(d),length(cn),dimnames=list(rn,cn))
   a
+}
+cell_fractions <- function(section, meta, folder) {
+  params <- section$deconvolution
+  source <- section$cell_proportions
+  if(is.null(params) && is.null(source)) return(meta)
+  if(!is.null(params)) {
+    if(!is.null(source)) stop("Choose deconvolution or cell_proportions for each section")
+    fields <- c("reference_counts", "cell_labels", "spatial_counts")
+    if(!is.list(params) || !setequal(names(params), fields))
+      stop("deconvolution requires reference_counts, cell_labels and spatial_counts")
+    paths <- vapply(params[fields], function(x) normalizePath(x, mustWork=TRUE), character(1))
+    python <- Sys.getenv("SPATIALMICROBE_PYTHON", unset="python")
+    inputs <- c(deconvolution_script, paths, file.path(folder,"eligible_spots.tsv"), folder)
+    if(system2(python, shQuote(inputs)) != 0) stop("Cell-type deconvolution failed")
+    source <- file.path(folder, "cell_proportions.tsv")
+  }
+  fractions <- table_in(source)
+  ids(names(fractions), "fraction table columns")
+  if(!"barcode" %in% names(fractions) || ncol(fractions)<2)
+    stop("Expected barcode and at least one cell-type fraction column")
+  ids(fractions$barcode, "fraction barcodes")
+  columns <- setdiff(names(fractions), "barcode")
+  target <- cfg$association$cell_column
+  if(has("association") && !is.null(target) && !target %in% columns)
+    stop("Selected cell type missing from the supplied fractions: ", target)
+  if(any(columns %in% c(names(meta),"cluster","host_counts")))
+    stop("Cell-type columns conflict with metadata. Supply each fraction once and use distinct names.")
+  idx <- match(meta$barcode, fractions$barcode)
+  if(all(is.na(idx))) stop("No fraction barcodes match this section")
+  for(key in columns) {
+    values <- fractions[[key]]
+    missing <- is.na(values) | values %in% c("","NA","NaN")
+    numeric_values <- suppressWarnings(as.numeric(values))
+    if(any(!missing & (!is.finite(numeric_values) | numeric_values<0 | numeric_values>1)))
+      stop("Expected fractions in [0,1] or NA in ", key)
+    meta[[key]] <- numeric_values[idx]
+  }
+  if(is.null(params)) write_tab(meta[c("barcode",columns)], "cell_proportions")
+  meta
 }
 load_section <- function(s, id) {
   a <- matrix_in(s$counts)
@@ -160,6 +200,7 @@ execute <- function(){
       if(!all(bc %in% meta$barcode))stop("Metadata missing eligible barcodes in ",id)
       meta <- meta[match(bc,meta$barcode),,drop=FALSE]
     }
+    meta <- cell_fractions(s, meta, folder)
     cluster <- meta$cluster
     if(has(c("track","heatmap","bubble","regions","association"))){
       if(is.null(cluster)||any(!nzchar(cluster)))stop("Provide cluster labels for ",id)
@@ -254,7 +295,7 @@ execute <- function(){
         if(!band$cell_column %in% names(meta))stop("Missing cell proportion column")
         value<-meta[[band$cell_column]]
         v<-suppressWarnings(as.numeric(value))
-        if(any(is.na(v) & !value %in% c("","NA","NaN")))stop("Invalid cell proportion in ",band$cell_column)
+        if(any(is.na(v) & !is.na(value) & !value %in% c("","NA","NaN")))stop("Invalid cell proportion in ",band$cell_column)
         if(any(!is.na(v)&(!is.finite(v)|v<0|v>1)))stop("Cell proportions must be in [0,1]")
         label<-band$cell_column
       }else{

@@ -44,4 +44,33 @@ c <- run(config,"compare")
 z <- readout(c,"zero/positive_spots.tsv")
 stopifnot(z$positive==0,z$eligible==36,nrow(readout(c,"absent/positive_spots.tsv"))==0,
           !file.exists(file.path(c,"section_detection.tsv")))
+# In bin_i_j the example mixes i-1 fibroblasts with 6-j epithelial cells.
+ref_cfg <- jsonlite::read_json("examples/downstream/with-reference.json")
+ref_cfg$plots <- list("association")
+example_path <- function(x) path(file.path("examples/downstream",x))
+section <- ref_cfg$sections$demo
+for(k in setdiff(names(section),"deconvolution")) section[[k]] <- example_path(section[[k]])
+section$deconvolution <- lapply(section$deconvolution,example_path)
+ref_cfg$sections$demo <- section
+fit <- run(ref_cfg,"reference")
+f <- readout(fit,"demo/cell_proportions.tsv")
+ij <- do.call(rbind,strsplit(f$barcode,"_",fixed=TRUE))
+nf <- as.numeric(ij[,2])-1
+ne <- 6-as.numeric(ij[,3])
+ok <- nf+ne>0
+stopifnot(all(abs(f$Fibroblast[ok]-nf[ok]/(nf+ne)[ok]) < 1e-8),
+          all(abs(f$Epithelial[ok]+f$Fibroblast[ok]-1) < 1e-8),
+          all(is.na(f$Fibroblast[!ok])),
+          readout(fit,"demo/association.tsv")$n[1]==sum(ok))
+# A separately imported table can omit barcodes and arrive in any row order.
+f <- f[rev(which(ok)),]
+frac_file <- file.path(d,"external.tsv")
+write.table(f,frac_file,sep="\t",row.names=FALSE,quote=FALSE)
+ref_cfg$sections$demo$deconvolution <- NULL
+ref_cfg$sections$demo$cell_proportions <- frac_file
+imported <- run(ref_cfg,"import")
+stopifnot(isTRUE(all.equal(readout(fit,"demo/association.tsv"),
+                           readout(imported,"demo/association.tsv"),tolerance=1e-10)),
+          isTRUE(all.equal(readout(fit,"demo/association_spots.tsv"),
+                           readout(imported,"demo/association_spots.tsv"),tolerance=1e-10)))
 cat("Downstream smoke checks passed.\n")

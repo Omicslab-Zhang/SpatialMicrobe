@@ -35,3 +35,9 @@ For nonempty results, the SMTa counter reproduced all 84 unambiguous UMIs across
 The tests used Snakemake 7.32.4, Kraken2 2.1.3, Bowtie2 2.5.4, GATK 4.3.0.0 and BLAST+ 2.15.0.
 
 Micromamba 2.3.3 resolved the complete `environment.yml` in a Linux dry run with strict channel priority. Sample tests used the existing installations on the test server.
+
+## Optional cell-type deconvolution
+
+The synthetic reference example has four labelled cells, two cell types and 36 spots. Each bin `bin_i_j` mixes the reference means for `i−1` fibroblasts and `6−j` epithelial cells. The integration check recovers the known fibroblast fraction in all 35 nonempty bins to within 1e−8. The empty bin retains a missing fraction and is excluded from analysis 7. Reimporting the table with its rows reversed and the empty bin omitted reproduces both the spot-level inputs and the association statistics. A separate gzip-compressed 10x MEX check reproduced the TSV fractions after reordering both axes and adding a non-RNA feature. A rank-deficient reference was rejected. These are implementation checks on synthetic mixtures.
+
+After the SMAS quick start, run `conda run -n spatialmicrobe-plots Rscript examples/downstream/check.R` to repeat the downstream integration checks.

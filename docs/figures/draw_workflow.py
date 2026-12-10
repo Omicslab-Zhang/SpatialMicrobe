@@ -1,6 +1,7 @@
 """Draw an editable schematic for the SpatialMicrobe quick start."""
 
 import argparse
+import re
 from pathlib import Path
 
 import matplotlib as mpl
@@ -17,7 +18,7 @@ SHUFFLED = {(0, 0), (0, 4), (1, 2), (2, 3), (3, 0), (3, 4)}
 
 
 def text(ax, xy, content, size, *, color=INK, weight="normal", align="left"):
-    ax.text(*xy, content, fontsize=size, color=color, weight=weight,
+    ax.text(*xy, content, fontsize=max(10.75, size), color=color, weight=weight,
             ha=align, va="center", linespacing=1.35)
 
 
@@ -61,7 +62,7 @@ def draw_upstream(ax):
 
     text(ax, (312, 151), "Align and split reads", 14, weight="bold")
     text(ax, (312, 181), "QC and alignment", 10.5, color=GRAY)
-    text(ax, (312, 207), "Space Ranger / Cell Ranger → BAM", 10.1, color=GRAY)
+    text(ax, (312, 207), "Space / Cell Ranger → BAM", 10.1, color=GRAY)
     text(ax, (312, 233), "Split reads by host alignment", 10.5, color=GRAY)
     ax.plot([546, 553, 553], [198, 198, 152], lw=1.2, color=GRAY)
     ax.vlines(553, 198, 242, colors=GRAY, lw=1.2)
@@ -70,7 +71,7 @@ def draw_upstream(ax):
 
     text(ax, (626, 127), "HOST CONTEXT", 8.75, color=HOST, weight="bold")
     text(ax, (626, 152), "Host-mapped reads", 14, weight="bold")
-    text(ax, (626, 177), "Gene expression and SPOTlight cell-type fractions", 10.5, color=GRAY)
+    text(ax, (626, 177), "Spatial host gene counts for optional deconvolution", 10.5, color=GRAY)
 
     text(ax, (626, 216), "MICROBIAL INPUT", 8.75, color=TEAL, weight="bold")
     text(ax, (626, 242), "Initially unmapped reads", 14, weight="bold")
@@ -96,15 +97,27 @@ def draw_downstream(ax):
             text(ax, (x + 10, y), column[2 * row], 13, weight="bold")
             text(ax, (x + 10, y + 20), column[2 * row + 1], 10.5, color=GRAY)
     ax.hlines(700, 40, 1100, colors=RULE, lw=.8)
-    text(ax, (40, 724), "Outputs", 11, color=TEAL, weight="bold")
-    text(ax, (125, 724), "Vector PDF, 300 dpi PNG and spot-level or summary tables (TSV)", 11)
+    text(ax, (40, 725), "OPTIONAL CELL-TYPE INPUT FOR ANALYSIS 7", 10, color=HOST, weight="bold")
+    text(ax, (40, 756), "Annotated single cells + spatial host counts", 11, weight="bold")
+    text(ax, (40, 793), "Existing spot fractions", 11, weight="bold")
+    arrow(ax, (358, 756), (397, 756), HOST)
+    arrow(ax, (358, 793), (397, 793), HOST)
+    text(ax, (411, 756), "Estimate fractions (NNLS)", 11)
+    text(ax, (411, 793), "Import fraction table", 11)
+    ax.plot([601, 622, 622, 601], [756, 756, 793, 793], lw=1.1, color=HOST)
+    arrow(ax, (622, 774), (660, 774), HOST)
+    text(ax, (677, 763), "Match spot barcodes", 12, weight="bold")
+    text(ax, (677, 788), "Test cell fraction versus microbial detection and count", 10.5, color=GRAY)
+    ax.hlines(819, 40, 1100, colors=RULE, lw=.8)
+    text(ax, (40, 845), "Outputs", 11, color=TEAL, weight="bold")
+    text(ax, (125, 845), "Vector PDF, 300 dpi PNG and spot-level or summary tables (TSV)", 11)
 
 
 def draw(output):
     with mpl.rc_context({"font.family": "sans-serif", "font.sans-serif": ["Arial", "DejaVu Sans"],
                          "svg.fonttype": "none", "svg.hashsalt": "spatialmicrobe"}):
-        fig = Figure(figsize=(11.4, 7.5), facecolor="white")
-        ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(750, 0), aspect="equal")
+        fig = Figure(figsize=(11.4, 8.7), facecolor="white")
+        ax = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(870, 0), aspect="equal")
         ax.set_axis_off()
 
         text(ax, (40, 35), "SpatialMicrobe workflow", 24, weight="bold")
@@ -118,7 +131,7 @@ def draw(output):
 
         # Localize the layout of the lower panel so upstream edits do not move its elements.
         draw_downstream(ax)
-        lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(636, -114), aspect="equal")
+        lower = fig.add_axes([0, 0, 1, 1], xlim=(0, 1140), ylim=(756, -114), aspect="equal")
         lower.set_axis_off()
         ax = lower
 
@@ -155,7 +168,8 @@ def draw(output):
         fig.savefig(output, facecolor="white", metadata={"Date": None} if Path(output).suffix == ".svg" else None)
         if Path(output).suffix == ".svg":
             svg = Path(output)
-            lines = svg.read_text(encoding="utf-8").splitlines()
+            content = re.sub(r"<!DOCTYPE svg[^>]*>\s*", "", svg.read_text(encoding="utf-8"))
+            lines = content.splitlines()
             svg.write_bytes(("\n".join(line.rstrip() for line in lines) + "\n").encode("utf-8"))
 
 

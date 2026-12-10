@@ -1,0 +1,42 @@
+{
+  "plots": [
+    "qc",
+    "spatial",
+    "bubble",
+    "heatmap",
+    "track",
+    "corr",
+    "association",
+    "regions"
+  ],
+  "microbes": [
+    "clustered"
+  ],
+  "genes": [
+    "GeneA",
+    "GeneB"
+  ],
+  "association": {
+    "cell_column": "Fibroblast"
+  },
+  "regions": [
+    "A",
+    "B"
+  ],
+  "sections": {
+    "demo": {
+      "counts": "../../results/smas/filtered_counts.tsv",
+      "coordinates": "../smas/coordinates.csv",
+      "metadata": "metadata.tsv",
+      "expression": "expression.tsv",
+      "deconvolution": {
+        "reference_counts": "reference_counts.tsv",
+        "cell_labels": "cell_labels.tsv",
+        "spatial_counts": "spatial_host_counts.tsv"
+      }
+    }
+  },
+  "point_size": 4,
+  "font_size": 14,
+  "legend_font_size": 16
+}

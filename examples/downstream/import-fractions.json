@@ -1,0 +1,20 @@
+{
+  "plots": [
+    "association"
+  ],
+  "microbes": [
+    "clustered"
+  ],
+  "association": {
+    "cell_column": "Fibroblast"
+  },
+  "sections": {
+    "demo": {
+      "counts": "../../results/smas/filtered_counts.tsv",
+      "coordinates": "../smas/coordinates.csv",
+      "metadata": "metadata.tsv",
+      "cell_proportions": "../../results/with-reference/demo/cell_proportions.tsv"
+    }
+  },
+  "point_size": 4
+}

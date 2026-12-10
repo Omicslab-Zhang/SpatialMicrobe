@@ -36,7 +36,30 @@ conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples
 
 ### 是否需要先做细胞去卷积？
 
-只有在第 7 项中分析**细胞类型比例**时，用户才需要预先估计该比例。SpatialMicrobe 接收外部去卷积结果，当前版本没有从宿主表达矩阵推断细胞组成的步骤。将目标细胞类型的比例按 `barcode` 并入切片的 `metadata`，保留 `cluster` 和 `host_counts` 两列。例如 `Fibroblast` 列的 `0.32` 表示该 spot 的成纤维细胞估计比例为 32%。缺失估计保留为 NA。输入须为 0–1 的比例，直接输入细胞丰度分数或预测细胞数会改变分析含义。
+第 7 项支持两条路径。两者都在顶层设置 `"association":{"cell_column":"Fibroblast"}` 选择目标细胞类型，并为每个有效 spot 在 `metadata` 中提供 `cluster` 和 `host_counts`。
+
+**有单细胞参考时直接计算。** 在对应的 `sections.<切片名>` 中增加以下配置。路径相对 JSON 所在目录。
+
+```json
+"deconvolution": {
+  "reference_counts": "reference_counts.tsv",
+  "cell_labels": "cell_labels.tsv",
+  "spatial_counts": "spatial_host_counts.tsv"
+}
+```
+
+两份矩阵均使用宿主原始整数计数，一份为基因 × 单细胞，一份为基因 × spot。支持 TSV、CSV（首列基因 ID，其余列名为 barcode）或 10x MEX 目录，支持 gzip。10x 目录读取 features 第一列的基因 ID，只使用 Gene Expression 行。两侧应使用同物种、同一命名体系的唯一基因 ID。标签 TSV 至少含 `barcode`、`cell_type` 两列。用于其他图的 log-normalized 表达量仍填在 `expression`。
+
+程序以两份矩阵的共有基因计算各细胞类型的平均原始计数谱，对每个 spot 做非负最小二乘拟合（NNLS），再将系数归一化为总和为 1 的比例。估计代表参考涵盖的细胞类型；遗漏的细胞类型、相似的表达谱或参考与组织的捕获效率差异都会影响结果。每张切片导出 `cell_proportions.tsv`、逐 spot 的 `deconvolution_qc.tsv` 和参考细胞数及共有基因数表 `deconvolution_reference.tsv`。匹配不到宿主 barcode、共有基因计数为零或无可拟合信号的 spot，其比例记为 NA，第 7 项自动排除。
+
+**已经有去卷积结果时直接导入。** 将上述整段换为 `"cell_proportions":"fractions.tsv"`。表中每行一个 spot，含 `barcode` 和一个或多个细胞类型列，如 `Fibroblast`。填 0–1 比例（0.32 表示 32%），未知值填 NA。程序按 barcode 自动对齐。若比例已在 `metadata` 里，只设置目标列即可。
+
+完成 SMAS 示例后，在仓库根目录执行第一行，即可从参考数据直接运行第 7 项及其他示例图；第二行演示复用第一行导出的比例，仅重跑第 7 项。
+
+```bash
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/with-reference.json results/with-reference
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/import-fractions.json results/import-fractions
+```
 
 如果研究问题是“属于某个 cluster 的 spot 是否更常检出该菌”，可用 `"association":{"cluster":"3"}`，仅需已有的 cluster 标签和宿主深度。结果解释为该 cluster 成员身份与微生物的关联。其余七个模块均无需细胞去卷积。
 
@@ -51,4 +74,4 @@ conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples
 
 坐标、metadata 与表达矩阵按 barcode 精确连接，不依赖初始行列顺序。各比较的分母为该切片所选的有效组织 spot；可用白名单复现特定数据集的 QC 范围。阳性定义为原始计数 ≥1。字号按 pt 计，`font_size` 和 `legend_font_size` 分别默认为 14 和 16，可单独调节。配置 `point_size` 可调整空间点的大小。矩阵以稠密表载入，超大切片可先导出所需宿主基因，再运行绘图。
 
-**细胞比例模式**用 `"association":{"cell_column":"Fibroblast"}`。该列为用户去卷积得到的 0–1 比例。缺失值及宿主深度为零的 spot 排除。对细胞比例和微生物指标分别排秩，再去除宿主深度秩和 cluster 固定效应，最后相关两个残差。**Cluster 模式**用 `"association":{"cluster":"3"}`，对“属于 cluster 3”这一 0/1 变量与微生物指标做深度校正。它按成员身份定义比较，因此不再对同一组 cluster 哑变量校正。正计数关联仅在阳性 spot 内计算；无变异或剩余自由度不足时给 NA。结果描述同一位置上的关联，没有做空间邻域置换或因果推断。
+**细胞比例模式**用 `"association":{"cell_column":"Fibroblast"}`。该列可由内置去卷积生成，也可直接导入。缺失值及宿主深度为零的 spot 排除。对细胞比例和微生物指标分别排秩，再去除宿主深度秩和 cluster 固定效应，最后相关两个残差。**Cluster 模式**用 `"association":{"cluster":"3"}`，对“属于 cluster 3”这一 0/1 变量与微生物指标做深度校正。它按成员身份定义比较，因此不再对同一组 cluster 哑变量校正。正计数关联仅在阳性 spot 内计算；无变异或剩余自由度不足时给 NA。结果描述同一位置上的关联，没有做空间邻域置换或因果推断。

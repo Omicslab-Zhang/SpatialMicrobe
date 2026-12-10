@@ -8,7 +8,7 @@ SpatialMicrobe uses the **Spatial Microbial Aggregation Score (SMAS)** to filter
 | A microbial count matrix and matching spot or bin coordinates | [2. Calculate SMAS and filter the matrix](#calculate-smas-from-an-existing-matrix) |
 | SMAS scores or filtered counts | [3. Choose downstream plots](#choose-downstream-plots-after-smas) · [Methods](docs/full-workflow.md#post-smas-analysis-methods) · [中文指南](docs/post-smas.zh-CN.md) |
 
-![SpatialMicrobe workflow from microbial counting through SMAS threshold selection to eight optional downstream analyses.](docs/figures/spatialmicrobe-workflow.svg)
+![Workflow from microbial counts and SMAS to eight analyses. For analysis 7, estimate cell fractions from an annotated single-cell reference and spatial host counts, or import an existing fraction table.](docs/figures/spatialmicrobe-workflow.svg)
 
 Start at the stage that matches your inputs. For downstream analysis, supply host expression, cluster labels or cell-type estimates as required by the plots you select.
 
@@ -77,7 +77,7 @@ Use any subset of the eight downstream analyses. The synthetic example starts wi
 
 ![Eight downstream outputs for the 36-bin synthetic example, including the Scanpy TrackPlot and cell-type association.](docs/figures/post-smas-example.png)
 
-The example shows microbial counts and synthetic host measurements for the same 36 bins. [Calculation methods and denominators](docs/full-workflow.md#post-smas-analysis-methods)
+The example uses synthetic data for 36 bins. Panel 7 shows fibroblast fractions estimated from the single-cell reference alongside microbial counts. [Calculation methods and denominators](docs/full-workflow.md#post-smas-analysis-methods)
 
 ```bash
 conda env create -f environment.plots.yml
@@ -86,10 +86,27 @@ conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples
 
 Edit `plots` in the [example configuration](examples/downstream/plots.json) to select tissue QC and detection bars, spatial feature maps, cluster detection bubbles, gene expression heatmaps, Scanpy cluster-ordered tracks (the SpatialMicrobeDB web renderer), Spearman correlation, cell-type or cluster association, or two-region comparison. Each plot produces a PDF and a 300 dpi PNG alongside numerical TSVs. Gene expression, histology and cell proportions are optional inputs for the relevant modules. Body text defaults to 14 pt and legends to 16 pt. Set `font_size` and `legend_font_size` to adjust them independently. Paths inside the JSON are relative to that file. To reselect a cutoff without repeating permutations, supply the full count matrix, the matching SMAS scores and a numeric threshold. [Inputs, denominators and worked configuration (中文)](docs/post-smas.zh-CN.md)
 
-Cell-type deconvolution is an upstream user step when testing cell-type proportions. Import the estimated spot fractions by barcode, or use existing cluster membership as the association target. [Cell-type and cluster inputs](docs/post-smas.zh-CN.md#是否需要先做细胞去卷积)
+### Optional cell-type deconvolution
+
+After the SMAS quick start, choose how to supply spot fractions to analysis 7. Keep `cluster` and `host_counts` in the spot metadata for the adjusted association.
+
+| What you have | What to configure |
+|---|---|
+| Annotated single cells and spatial host counts | Set the section's `deconvolution` paths to raw reference counts, cell labels and raw spatial host counts. Set `association.cell_column` to the desired reference label. The run estimates and saves fractions for all reference types, then analyzes the selected type. [Runnable reference example](examples/downstream/with-reference.json) |
+| Previously estimated fractions | Set the section's `cell_proportions` to a table with a `barcode` column and one or more named 0–1 fraction columns. Select a column with `association.cell_column`. Fractions already present in metadata work directly. [Runnable import example](examples/downstream/import-fractions.json) |
+| Cluster labels only | Set `association.cluster` to an observed label and omit fraction inputs. |
+
+```bash
+# Estimate fractions and run the plots, including analysis 7
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/with-reference.json results/with-reference
+# Reuse the exported fractions and run only analysis 7
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/import-fractions.json results/import-fractions
+```
+
+The built-in method fits mean single-cell count profiles with nonnegative least squares (NNLS). It estimates relative fractions among the supplied cell types. [Input formats, assumptions and QC](docs/full-workflow.md#reference-based-cell-type-deconvolution) · [中文用法](docs/post-smas.zh-CN.md#是否需要先做细胞去卷积)
 
 ## Figure source
 
 The workflow graphic is editable SVG. Its [Matplotlib source](docs/figures/draw_workflow.py) records the illustrative spot patterns and layout. Figure design followed the Scientific Visualization guidance in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).
 
-To rebuild the eight-panel example after the quick start, run `Rscript docs/figures/draw_post_smas_example.R results/downstream/demo docs/figures/post-smas-example.png` in the plotting environment.
+To rebuild the eight-panel example after the reference example, run `Rscript docs/figures/draw_post_smas_example.R results/with-reference/demo docs/figures/post-smas-example.png` in the plotting environment.
