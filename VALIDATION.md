@@ -24,7 +24,7 @@ The workflow ran on the complete Space Ranger BAM for GSM7134911, using the stud
 | Genera in the named matrix | 9 |
 | Genera passing the default SMAS filter | 1 |
 
-The 11 species and 9 genera matched the historical count matrices across the filtered barcodes after aligning matrix axes. All 29 SMAS output columns matched the original implementation on the same genus matrix with seed 42 and 300 permutations. The filtered-barcode HDF5 fallback and headerless tissue positions reader reproduced the standard inputs.
+The 11 species and 9 genera matched the historical count matrices across the filtered barcodes after aligning matrix axes. The 29 SMAS result fields matched the original implementation with seed 42 and 300 permutations. The CSV also includes `Sample_ID`, for 30 columns in total. The filtered-barcode HDF5 fallback and headerless tissue positions reader reproduced the standard inputs.
 
 ## PathSeq and SMTa
 
@@ -32,7 +32,7 @@ A 96-record BAM subset from GSM7134911 exercised both classification commands an
 
 For nonempty results, the SMTa counter reproduced all 84 unambiguous UMIs across 14 taxids from the archived complete-nt BLAST output on GSM7134911. The PathSeq counter reproduced the archived nonempty GSM7421782 matrix across two genera, two spots and two UMIs.
 
-The tests used Snakemake 7.32.4, Kraken2 2.1.3, Bowtie2 2.5.4, GATK 4.3.0.0 and BLAST+ 2.15.0.
+The tests used Snakemake 7.32.4, Kraken2 2.1.3, Bowtie2 2.5.4, GATK 4.3.0.0 and BLAST+ 2.15.0. PathSeq passed with OpenJDK 8 (1.8.0_412). The bundled Spark failed with Java 17 and Java 11 during this test. [Run a small BAM](docs/full-workflow.md#pathseq-and-smta-on-a-small-bam)
 
 Micromamba 2.3.3 resolved the complete `environment.yml` in a Linux dry run with strict channel priority. Sample tests used the existing installations on the test server.
 

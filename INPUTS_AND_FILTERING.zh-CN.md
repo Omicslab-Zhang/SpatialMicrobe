@@ -1,6 +1,6 @@
 # SpatialMicrobe 输入、参数和过滤文件
 
-从 Space Ranger 或兼容的 Cell Ranger 输出生成微生物属矩阵时，请参阅[流程一](README.md#generate-a-microbial-genus-matrix)。已有微生物 × spot 或 bin 计数矩阵和对应的空间坐标时，使用[流程二计算 SMAS 并过滤矩阵](README.md#calculate-smas-from-an-existing-matrix)。
+按输入选择入口。[从 BAM 鉴定微生物](docs/full-workflow.md) · [PathSeq 和 SMTa 小样本命令](docs/full-workflow.md#pathseq-and-smta-on-a-small-bam) · [从已有矩阵计算 SMAS](docs/smas.md) · [单独出图](docs/post-smas.zh-CN.md)
 
 ## 输入文件
 
@@ -38,55 +38,12 @@ SMAS 的未变换 LCF 是符合最小规模的阳性连通簇覆盖的 spot 数�
 
 使用 v1 文件或自定义名单时，可在基础配置中使用 `exclude_taxids` 和 `exclude_genus_names`，并省略 `exclusions`。叠加 v2 研究配置会清空这两个旧设置。未提供合并表或 taxid 名单时，代码根据 Kraken2 报告的缩进谱系排除 Metazoa（33208）和 Viridiplantae（33090）分支。未配置 `taxonomy_names` 时，从 Kraken2 报告读取名称和祖先属。命名矩阵还去除以 `synthetic`、`unclassified`、`uncultured`、`environmental samples` 开头的名称。PathSeq 和 SMTa 使用各自的库及谱系规则，SMAS 使用各自分支输出的属矩阵。
 
-在仓库根目录解压。`config/config.yaml` 需要填写 PlusPF 数据库、CHM13 索引和样本表的实际路径。示例叠加配置会读取解压后的两份数据文件。 [下载过滤包](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/download/filters-v2/spatialmicrobe_kraken2_filters_v2.tar.gz) · [软件安装和参考库下载说明](docs/full-workflow.md#download-reference-databases)
-
-```bash
-tar -xzf spatialmicrobe_kraken2_filters_v2.tar.gz
-snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --dry-run
-snakemake genus_matrices --configfile config/config.yaml config/kraken2.study.example.yaml --cores 16 --rerun-incomplete
-```
-
-也可在自己的配置文件中填写以下路径。
-
-```yaml
-samples: config/samples.tsv
-methods: [kraken2]
-output_dir: results
-
-min_positive_spots: 2
-kraken2:
-  confidence: 0.05
-  memory_mapping: false
-
-references:
-  kraken2:
-    db: /path/to/kraken2_pluspf
-    host_bowtie2_prefix: /path/to/CHM13
-    exclusions: references/kraken2/animals_plantae_exclusions.tsv
-    taxonomy_names: references/kraken2/taxDB_data_rev.csv
-
-smas:
-  enabled: true
-  permutations: 300
-  seed: 42
-  score_column: SMAS_pos_raw
-  threshold: 0.0
-```
-
-`taxDB_data_rev.csv` 的原始快照约 120 MiB。Release 压缩包包含合并排除表、分类参考表和各文件的校验值。 [过滤包版本和校验值](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/tag/filters-v2)
+在 `config/config.yaml` 填写 PlusPF 数据库、CHM13 索引与样本表路径。运行时再叠加 `config/kraken2.study.example.yaml`，它会读取解压后的两份文件。[下载、校验和运行命令](docs/full-workflow.md#use-the-studys-kraken2-filters) · [过滤包版本](https://github.com/Omicslab-Zhang/SpatialMicrobe/releases/tag/filters-v2)
 
 ## 独立运行 SMAS
 
-输入矩阵支持 TSV 和 CSV。第一列是微生物名称，其余列是 spot 或 bin ID。坐标表可用 `barcode,x,y`，并可添加 `in_tissue` 标记。已有 10x 表头坐标也可直接使用，旧版无表头坐标表可先用 `workflow/scripts/visium.py prepare` 标准化。下面使用矩阵列确定待评分的空间位置。如果输入矩阵省略了零计数位置，可在坐标文件与输出文件之间传入完整的 barcode 白名单。
-
-```bash
-python workflow/scripts/smas.py genus_counts.tsv coordinates.csv \
-  smas_genus.csv genus_smas_filtered.tsv --sample-id sample_01 \
-  --permutations 300 --seed 42 --score-column SMAS_pos_raw --threshold 0
-```
+输入原始计数矩阵和对应坐标。如果矩阵省略了零计数位置，将完整 barcode 白名单作为位置参数传入，以保留置换的背景 spot。[输入格式、白名单及运行命令](docs/smas.md)
 
 ## SMAS 筛选后的八项可选分析
 
-将上一步的 `genus_smas_filtered.tsv` 填入配置的 `counts` 字段，再用 `plots` 选择组织 QC、空间图、cluster 检出比例气泡图、基因表达热图、Scanpy TrackPlot、相关性、细胞类型关联或两区域比较。若要换阈值，提供过滤前的矩阵、同一切片的评分表及新阈值即可复用已有评分。
-
-例如，`"plots": ["spatial", "bubble"]` 只输出空间图和气泡图。气泡面积对应所选菌在该 cluster 的阳性 spot 数除以有效 spot 数。选择细胞类型关联时，可用已注释的单细胞参考和空间宿主原始计数计算 spot 比例，也可直接导入比例表或指定 cluster，并为深度校正提供宿主计数。[八项方法、输入字段及运行命令](docs/post-smas.zh-CN.md) · [可直接修改的配置](examples/downstream/plots.json)
+把 `genus_smas_filtered.tsv` 交给 `plot_spatial.py --counts`，用 `--plots` 选择一项或多项。[图型对应的输入和命令](docs/post-smas.zh-CN.md)

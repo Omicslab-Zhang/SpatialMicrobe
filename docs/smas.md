@@ -36,4 +36,4 @@ Use one section and one spatial resolution per run. When a sparse export omits a
 
 The study default `SMAS_pos_raw` uses the untransformed fraction with positive locations as its denominator. Its strict `> 0` cutoff reproduces the study setting. SMAS measures spatial aggregation in the supplied matrix.
 
-See [validation](../VALIDATION.md) and [the Chinese input and filtering guide](../INPUTS_AND_FILTERING.zh-CN.md) for additional details.
+Pass the retained counts to `plot_spatial.py --counts` to plot a section. [Plotting commands](plotting.md) · [Validation](../VALIDATION.md) · [中文输入与过滤指南](../INPUTS_AND_FILTERING.zh-CN.md)
