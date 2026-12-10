@@ -70,6 +70,17 @@ The study default `SMAS_pos_raw` uses the untransformed fraction with positive l
 
 See [validation](VALIDATION.md) and [the Chinese input and filtering guide](INPUTS_AND_FILTERING.zh-CN.md) for additional details.
 
+## Choose downstream plots after SMAS
+
+Use any subset of the nine downstream analyses. The synthetic example starts with the filtered matrix from the SMAS quick start above.
+
+```bash
+conda env create -f environment.plots.yml
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/plots.json results/downstream
+```
+
+Edit `plots` in the [example configuration](examples/downstream/plots.json) to select tissue QC and detection bars, spatial feature maps, cluster detection bubbles, gene expression heatmaps, cluster-ordered tracks, Spearman correlation, cell-type or cluster association, two-region comparison, or section-level detection. Each plot produces a PDF and a 300 dpi PNG alongside numerical TSVs. Gene expression, histology and cell proportions are optional inputs for the relevant modules. Paths inside the JSON are relative to that file. To reselect a cutoff without repeating permutations, supply the full count matrix, the matching SMAS scores and a numeric threshold. [Inputs, denominators and worked configuration (中文)](docs/post-smas.zh-CN.md)
+
 ## Figure source
 
 The workflow graphic is editable SVG. Its [Matplotlib source](docs/figures/draw_workflow.py) records the illustrative spot patterns and layout. Figure design followed the Scientific Visualization guidance in [Kassis et al., Scientific Agent Skills (2026)](https://arxiv.org/abs/2609.00065).

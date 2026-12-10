@@ -1,0 +1,35 @@
+{
+  "plots": [
+    "qc",
+    "spatial",
+    "bubble",
+    "heatmap",
+    "track",
+    "corr",
+    "association",
+    "regions",
+    "sections"
+  ],
+  "microbes": [
+    "clustered"
+  ],
+  "genes": [
+    "GeneA",
+    "GeneB"
+  ],
+  "association": {
+    "cell_column": "stromal_fraction"
+  },
+  "regions": [
+    "A",
+    "B"
+  ],
+  "sections": {
+    "demo": {
+      "counts": "../../results/smas/filtered_counts.tsv",
+      "coordinates": "../smas/coordinates.csv",
+      "metadata": "metadata.tsv",
+      "expression": "expression.tsv"
+    }
+  }
+}

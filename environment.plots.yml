@@ -1,0 +1,7 @@
+name: spatialmicrobe-plots
+channels:
+  - conda-forge
+dependencies:
+  - r-base>=4.2
+  - r-jsonlite
+  - r-png

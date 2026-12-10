@@ -1,0 +1,49 @@
+# SMAS 后的可选下游分析
+
+每次运行读取一个 JSON 配置，`plots` 数组决定生成哪些图。每张图导出可在 Illustrator 中打开的 PDF 和 300 dpi PNG，另有用于复核数值的 TSV。每张切片独立按 barcode 对齐。示例使用仓库的 36 个合成 bin，宿主表达、cluster 和细胞比例也是用于演示的合成值。
+
+## 从已有结果开始
+
+先完成根目录 README 的 SMAS 示例，生成 `results/smas/filtered_counts.tsv`。在仓库根目录执行：
+
+```bash
+conda env create -f environment.plots.yml
+conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/plots.json results/downstream
+```
+
+第二个参数是新的输出目录，其父目录须存在。配置内的输入路径相对 **JSON 所在目录** 解析。独立的绘图环境只需要 R、jsonlite 和 png。
+
+**已选阈值**：将 `sections.<切片>.counts` 指向 SMAS 输出的 filtered_counts.tsv。QC 汇总全部保留行，`microbes` 只选择需要单独展示的分类。输入零表示这个 spot 的计数为零。如果某菌整行被过滤，跨切片表标为 NA。
+
+**尝试另一个阈值**：将 counts 指向过滤前的完整计数矩阵，给该切片增加 `"scores": "../../results/smas/scores.csv"`，在 JSON 顶层增加 `"score_column": "SMAS_pos_raw", "threshold": 0.25`。脚本按 **score > threshold** 选择，不重新计算置换。切片名应与 scores.csv 的 Sample_ID 一致。各切片若采用不同阈值，可分别提供各自已过滤的矩阵。
+
+## 选择模块
+
+| 图号 | plots 值 | 结果及解释 |
+|---|---|---|
+| 1 | qc | 可选组织原图，宿主总计数（如有）和保留菌总计数空间图。水平条按阳性 spot 数排序，显示前 20，TSV 含全部保留分类。|
+| 2 | spatial | 每个指定微生物或基因单独出图。阳性微生物用黑紫至亮黄色阶，宿主表达用橙色。两者都可叠加同一张切片 PNG。|
+| 3 | bubble | 横轴为 cluster，纵轴为菌。点面积对应该 cluster 内的阳性 spot 比例。输出分子、分母和百分比。|
+| 4 | heatmap | 按 cluster 计算基因平均表达，再按基因将展示的均值缩放到 0–1，使用暖棕色阶。常数行显示为 0。原始均值另存 TSV。|
+| 5 | track | 同一 cluster 的 spot 连排，彩色轨迹显示每个特征在各 spot 的数值，每条轨迹单独定标。树状图按 cluster 的特征均值聚类（各特征标准化，欧氏距离，完全连接）。|
+| 6 | corr | 所选微生物与可选宿主基因之间的 spot 水平 Spearman 相关；固定 -1 到 +1 蓝白红色阶，常数特征的未定义值标灰。|
+| 7 | association | 在同一坐标上展示细胞比例或 cluster 成员身份及指定菌计数，同时分别估计与微生物检出、阳性 spot 内计数的调整后秩相关。导出每个效应的有效 n、rho 和 spot 明细。|
+| 8 | regions | `"regions":["0","1"]` 指定两个已有 cluster，比较两组阳性率。TSV 给出各组阳性数和有效 spot 数。|
+| 9 | sections | 按切片列出目标菌阳性数、有效 spot 数和检出率。将多个切片条目加入 sections 即可，多个切片共用相同选择规则。|
+
+**只画微生物空间图**：将 plots 改为 `["spatial"]`，microbes 填入保留的分类名，删除 genes。只用微生物也能运行 track 和 corr。仅运行 qc 或 sections 时无需聚类标签、宿主矩阵或去卷积结果。
+
+## 自有数据
+
+| 每张切片的字段 | 格式及作用 |
+|---|---|
+| counts | TSV / CSV，第一列是唯一微生物名，后面每列一个 barcode，值为原始非负计数。对转置输入运行过 SMAS 的用户可直接使用它输出的特征 × spot 矩阵。|
+| coordinates | 含 barcode、x、y，或 Space Ranger 的 pxl_col_in_fullres、pxl_row_in_fullres。可有 0/1 的 in_tissue。|
+| whitelist | 可选，一行一个 barcode。若 SMAS 使用白名单，这里传同一份。无白名单时用矩阵列中的组织内 spot。有白名单时取白名单和组织内坐标的交集，原始矩阵中缺失的白名单 spot 按零计，与仓库 SMAS 的处理一致。|
+| metadata | 含 barcode，每个有效 spot 一行。cluster 列用于 3–5、7、8；host_counts 可填宿主总 UMI、reads 或用户已定义的宿主计数，用于 QC 和第 7 项深度校正。细胞比例另设命名列。|
+| expression | 已准备的宿主表达表，基因 × spot，与 counts 同格式，可仅提供感兴趣基因。图 2、4–6 按输入值绘制；例如可传已经 log-normalized 的表达量。|
+| image / image_scale | 可选 PNG。坐标原点在左上，x 向右、y 向下。像素坐标乘 image_scale 后叠在 PNG 上。使用 10x hires 图和 fullres 坐标时，传 scalefactors_json.json 中的 tissue_hires_scalef。默认 1。|
+
+坐标、metadata 与表达矩阵按 barcode 精确连接，不依赖初始行列顺序。各比较的分母为该切片所选的有效组织 spot；可用白名单复现特定数据集的 QC 范围。阳性定义为原始计数 ≥1。配置 `point_size` 可调整空间点的大小。矩阵以稠密表载入，超大切片可先导出所需宿主基因，再运行绘图。
+
+**细胞比例模式**用 `"association":{"cell_column":"Fibroblast"}`。该列为用户去卷积得到的 0–1 比例。缺失值及宿主深度为零的 spot 排除。对细胞比例和微生物指标分别排秩，再去除宿主深度秩和 cluster 固定效应，最后相关两个残差。**Cluster 模式**用 `"association":{"cluster":"3"}`，对“属于 cluster 3”这一 0/1 变量与微生物指标做深度校正。它按成员身份定义比较，因此不再对同一组 cluster 哑变量校正。正计数关联仅在阳性 spot 内计算；无变异或剩余自由度不足时给 NA。结果描述同一位置上的关联，没有做空间邻域置换或因果推断。
