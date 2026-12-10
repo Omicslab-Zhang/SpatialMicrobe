@@ -6,10 +6,19 @@ dest <- normalizePath(dirname(args[2]), mustWork=TRUE)
 dest <- file.path(dest, basename(args[2]))
 if (file.exists(dest)) stop("Choose a new output directory: ", dest)
 cfg <- jsonlite::read_json(config, simplifyVector=FALSE)
+# Resolve the companion script before switching to the configuration directory.
+script <- sub("^--file=", "", grep("^--file=", commandArgs(), value=TRUE)[1])
+track_script <- file.path(dirname(normalizePath(script)), "trackplot.py")
+font_pt <- if(is.null(cfg$font_size)) 14 else cfg$font_size
+legend_pt <- if(is.null(cfg$legend_font_size)) max(16,font_pt) else cfg$legend_font_size
+for(size in list(font_pt,legend_pt)){
+  if(!is.numeric(size)||length(size)!=1||!is.finite(size)||size<=0)stop("Font sizes must be positive numbers (points)")
+}
+legend_cex <- legend_pt/font_pt
 setwd(dirname(config))
 items <- function(x) as.character(unlist(x, use.names=FALSE))
 mods <- items(cfg$plots)
-supported <- c("qc","spatial","bubble","heatmap","track","corr","association","regions","sections")
+supported <- c("qc","spatial","bubble","heatmap","track","corr","association","regions")
 if (!length(mods) || !all(mods %in% supported)) stop("plots must be selected from: ",paste(supported,collapse=", "))
 has <- function(m) any(mods %in% m)
 table_in <- function(path) {
@@ -79,10 +88,10 @@ cool <- colorRampPalette(c("#EDF6F4","#91C5BD",teal,"#134D58"))(128)
 warm <- colorRampPalette(c("#FFF7E8","#EDBD83","#CF8542",brown,"#602B1B"))(128)
 magma <- colorRampPalette(c("#000004","#3B0F70","#8C2981","#DE4968","#FE9F6D","#FCFDBF"))(128)
 write_tab <- function(x,key) write.table(x,file.path(folder,paste0(key,".tsv")),sep="\t",quote=FALSE,row.names=FALSE)
-emit <- function(key,draw,w=7,h=4.6) {
+emit <- function(key,draw,w=8.8,h=5.8) {
   for(ext in c("pdf","png")) {
     path <- file.path(folder,paste0(key,".",ext))
-    if(ext=="pdf") grDevices::cairo_pdf(path,w,h) else png(path,width=w,height=h,units="in",res=300)
+    if(ext=="pdf") grDevices::cairo_pdf(path,w,h,pointsize=font_pt) else png(path,width=w,height=h,units="in",res=300,pointsize=font_pt)
     tryCatch({par(mar=c(4,4,3,1),las=1,fg="#193842",col.axis="#344E58"); draw()},finally=dev.off())
   }
 }
@@ -100,7 +109,7 @@ map <- function(v,title,pal,positive=FALSE) {
   if(positive && is.null(img)) col[good & v<1] <- "#E2E7E8"
   points(x,y,pch=16,cex=point_size,col=adjustcolor_vec(col))
   legend("bottom",legend=format(signif(c(low,(low+limit)/2,limit),3)),pch=15,
-         col=pal[c(1,64,128)],horiz=TRUE,bty="n",inset=c(0,-.1),xpd=NA,cex=.8)
+         col=pal[c(1,64,128)],horiz=TRUE,bty="n",inset=c(0,-.1),xpd=NA,cex=legend_cex)
 }
 adjustcolor_vec <- function(x) {ok<-!is.na(x); x[ok]<-adjustcolor(x[ok],alpha.f=.80); x}
 safe_rank <- function(x,y,controls) {
@@ -113,7 +122,7 @@ safe_rank <- function(x,y,controls) {
 }
 heat <- function(z,pal,title,lim) {
   nr<-nrow(z); nc<-ncol(z)
-  layout(matrix(c(1,2),nrow=1),widths=c(9,1.5))
+  layout(matrix(c(1,2),nrow=1),widths=c(9,1.85))
   par(mar=c(max(6,min(15,max(nchar(colnames(z)))*.54)),max(6,min(16,max(nchar(rownames(z)))*.5)),3,.3))
   plot.new();plot.window(c(.5,nc+.5),c(nr+.5,.5),xaxs="i",yaxs="i")
   for(i in seq_len(nr)) {
@@ -121,33 +130,29 @@ heat <- function(z,pal,title,lim) {
     f[is.na(f)] <- "#C8CCCD"
     rect(seq_len(nc)-.49,i-.49,seq_len(nc)+.49,i+.49,col=f,border=NA)
   }
-  axis(1,seq_len(nc),colnames(z),las=2,tick=FALSE,cex.axis=.8)
-  axis(2,seq_len(nr),rownames(z),las=1,tick=FALSE,cex.axis=.8);title(main=title)
-  par(mar=c(6,.3,3,2.3));plot.new();plot.window(c(0,1),lim,yaxs="i")
+  axis(1,seq_len(nc),colnames(z),las=2,tick=FALSE,cex.axis=1)
+  axis(2,seq_len(nr),rownames(z),las=1,tick=FALSE,cex.axis=1);title(main=title)
+  par(mar=c(6,.3,3,3.2));plot.new();plot.window(c(0,1),lim,yaxs="i")
   edges<-seq(lim[1],lim[2],length.out=length(pal)+1)
   rect(.55,head(edges,-1),1,tail(edges,-1),col=pal,border=NA)
-  axis(4,at=seq(lim[1],lim[2],length.out=3),las=1,cex.axis=.7)
+  axis(4,at=seq(lim[1],lim[2],length.out=3),las=1,cex.axis=legend_cex)
 }
 sections <- cfg$sections
 sid <- ids(names(sections),"section IDs")
 if(!length(sid)||any(!grepl("^[A-Za-z0-9_-]+$",sid))) stop("Use named sections with safe directory names")
 mx <- items(cfg$microbes); gx <- items(cfg$genes)
 invisible(ids(mx,"selected microbes"));invisible(ids(gx,"selected genes"))
-if(has(c("sections","association","regions","bubble"))&&!length(mx)) stop("Choose at least one microbe")
+if(has(c("association","regions","bubble"))&&!length(mx)) stop("Choose at least one microbe")
 stage <- tempfile(".post-smas-",tmpdir=dirname(dest));dir.create(stage)
 execute <- function(){
   on.exit(if(dir.exists(stage)) unlink(stage,recursive=TRUE),add=TRUE)
-  bysection <- list()
   for(id in sid) {
     s <- sections[[id]]; dat <- load_section(s,id)
     m <- dat$m;p <- dat$p; bc <- p$barcode
     folder <<- file.path(stage,id); dir.create(folder)
     microbes <- intersect(mx,rownames(m))
     if(length(mx)) write_tab(data.frame(microbe=mx,retained=mx %in% microbes),"selected_taxa")
-    if(has("sections")) bysection[[id]] <- data.frame(section=id,microbe=mx,
-      positive=vapply(mx,function(t) if(t %in% microbes) sum(m[t,]>=1) else NA_integer_,integer(1)),eligible=length(bc))
     write_tab(data.frame(barcode=bc),"eligible_spots")
-    if(!any(mods!="sections")) next
     meta <- data.frame(barcode=bc)
     if(!is.null(s$metadata)) {
       meta <- table_in(s$metadata);if(!"barcode" %in% names(meta))stop("Metadata requires barcode")
@@ -191,7 +196,7 @@ execute <- function(){
         rasterImage(img,0,nrow(img),ncol(img),0)
       })
       emit("qc_maps",function(){
-        par(mfrow=c(1,1+!is.null(depth)),mar=c(2,1,3,1))
+        par(mfrow=c(1,1+!is.null(depth)),mar=c(3,1,3,1),cex=1)
         if(!is.null(depth))map(depth,"Host counts",cool)
         map(total,"Retained microbial counts",warm)
       })
@@ -214,9 +219,9 @@ execute <- function(){
       emit("bubble",function(){
         par(mar=c(5,9,5,1));plot.new();plot.window(c(.4,length(groups)+.6),c(length(microbes)+.6,.4))
         points(match(z$cluster,groups),match(z$microbe,microbes),pch=16,col=teal,cex=3*sqrt(z$percent/100))
-        axis(1,seq_along(groups),groups,las=2,cex.axis=.8);axis(2,seq_along(microbes),microbes,las=1)
+        axis(1,seq_along(groups),groups,las=2,cex.axis=1);axis(2,seq_along(microbes),microbes,las=1)
         title(main="Detection by cluster",line=3);title(xlab="Cluster")
-        legend("top",inset=c(0,-.1),xpd=NA,horiz=TRUE,bty="n",legend=c("10%","50%","100%"),pch=16,col=teal,pt.cex=3*sqrt(c(.1,.5,1)),cex=.7)
+        legend("top",inset=c(0,-.1),xpd=NA,horiz=TRUE,bty="n",legend=c("10%","50%","100%"),pch=16,col=teal,pt.cex=3*sqrt(c(.1,.5,1)),cex=legend_cex)
       })
     }
     if(has("heatmap")){
@@ -228,31 +233,11 @@ execute <- function(){
       emit("heatmap",function()heat(scaled,warm,"Mean expression within gene (0 = low, 1 = high)",c(0,1)))
     }
     if(has("track") && nrow(features)){
-      means <- do.call(rbind,lapply(groups,function(k)rowMeans(features[,cluster==k,drop=FALSE])))
-      rownames(means)<-groups
-      tree <- if(length(groups)>1)hclust(dist(scale(means,center=TRUE,scale=apply(means,2,function(v)max(sd(v),1e-10))))) else NULL
-      ordered <- if(is.null(tree))groups else groups[tree$order]
-      ord <- order(match(cluster,ordered),seq_along(cluster))
-      write_tab(data.frame(barcode=bc[ord],cluster=cluster[ord],t(features[,ord,drop=FALSE]),check.names=FALSE),"track")
-      emit("track",function(){
-        layout(matrix(seq_len(nrow(features)+1)));par(mar=c(0,9,0,1))
-        edges<-cumsum(c(0,as.numeric(table(factor(cluster,levels=ordered)))))
-        mids<-(head(edges,-1)+tail(edges,-1))/2+.5
-        plot.new();plot.window(c(.5,length(ord)+.5),c(0,1));text(mids,.35,ordered,cex=.7)
-        if(!is.null(tree)){
-          nodes<-list()
-          for(j in seq_len(nrow(tree$merge))){
-            node<-function(k)if(k<0)c(mids[match(groups[-k],ordered)],0)else nodes[[k]]
-            l<-node(tree$merge[j,1]);r<-node(tree$merge[j,2]);h<-tree$height[j]/max(tree$height,1e-10)
-            lines(c(l[1],l[1],r[1],r[1]),.52+.45*c(l[2],h,h,r[2]));nodes[[j]]<-c(mean(c(l[1],r[1])),h)
-          }
-        }
-        colors<-hcl.colors(length(groups),"Dark 3")[match(cluster[ord],ordered)]
-        for(j in seq_len(nrow(features))){
-          v<-features[j,ord];plot(seq_along(v),v,type="h",col=colors,axes=FALSE,xlab="",ylab="",ylim=range(c(v,0,1)),xlim=c(.5,length(ord)+.5),xaxs="i")
-          mtext(rownames(features)[j],2,las=1,line=.3,cex=.7)
-        }
-      },h=max(3,.55*(nrow(features)+1)))
+      write_tab(data.frame(barcode=bc,cluster=cluster,t(features),check.names=FALSE),"track")
+      python <- Sys.getenv("SPATIALMICROBE_PYTHON", unset="python")
+      status <- system2(python,c(shQuote(track_script),shQuote(file.path(folder,"track.tsv")),
+                                  as.character(font_pt),as.character(legend_pt)))
+      if(status!=0)stop("Scanpy TrackPlot failed for ",id,". Check environment.plots.yml.")
     }
     if(has("corr") && nrow(features)){
       z <- suppressWarnings(cor(t(features),method="spearman"))
@@ -279,7 +264,7 @@ execute <- function(){
       ok<-is.finite(v)&depth>0
       emit("association_map",function()map(ifelse(ok,v,NA),label,cool))
       for(j in seq_along(microbes)) emit(sprintf("association_pair_%02d",j),function(){
-        par(mfrow=c(1,2),mar=c(2,1,3,1))
+        par(mfrow=c(1,2),mar=c(3,1,3,1),cex=1)
         map(ifelse(ok,v,NA),label,cool)
         map(ifelse(ok,mm[j,],NA),microbes[j],magma,TRUE)
       })
@@ -293,11 +278,11 @@ execute <- function(){
         rows[[length(rows)+1]]<-data.frame(target=label,microbe=t,measure=mode,n=sum(use),rho=safe_rank(v[use],y,controls))
       }
       result<-do.call(rbind,rows);write_tab(result,"association")
-      emit("association",function(){par(mar=c(4,11,3,1));yy<-seq_len(nrow(result))
+      emit("association",function(){par(mar=c(4,max(11,min(20,max(nchar(paste(result$microbe,result$measure)))*.52)),3,1));yy<-seq_len(nrow(result))
         plot(c(-1,1),range(c(0,yy+1)),type="n",xlab="Adjusted rank correlation",ylab="",yaxt="n",main=label)
-        axis(2,yy,paste(result$microbe,result$measure),las=1,cex.axis=.7);abline(v=0,col="grey80");points(result$rho,yy,pch=16,col=teal)
+        axis(2,yy,paste(result$microbe,result$measure),las=1,cex.axis=.95);abline(v=0,col="grey80");points(result$rho,yy,pch=16,col=teal)
         missing<-is.na(result$rho)
-        if(any(missing)) text(rep(0,sum(missing)),yy[missing],"NA",cex=.7)})
+        if(any(missing)) text(rep(0,sum(missing)),yy[missing],"NA",cex=.95)})
     }
     if(has("regions") && length(microbes)){
       gr<-items(cfg$regions)
@@ -308,26 +293,10 @@ execute <- function(){
       z$percent<-100*z$positive/z$eligible;write_tab(z,"regions")
       emit("regions",function(){
         par(mar=c(4,10,3,2));yy<-barplot(matrix(z$percent,nrow=2,byrow=TRUE),beside=TRUE,horiz=TRUE,names.arg=microbes,
-          las=1,col=c(teal,"#91C5BD"),border=NA,legend.text=gr,args.legend=list(bty="n",cex=.8),xlim=c(0,120),xlab="Positive spots (%)",main="Compare regions")
-        text(z$percent+1,as.vector(t(yy)),paste(z$positive,z$eligible,sep="/"),adj=0,cex=.65)
-      },h=max(4,.6*length(microbes)+1))
+          las=1,col=c(teal,"#91C5BD"),border=NA,legend.text=gr,args.legend=list(bty="n",cex=legend_cex),xlim=c(0,120),xlab="Positive spots (%)",main="Compare regions")
+        text(z$percent+1,as.vector(t(yy)),paste(z$positive,z$eligible,sep="/"),adj=0,cex=.88)
+      },h=max(5.5,.62*length(microbes)+2))
     }
-  }
-  if(has("sections")){
-    z<-do.call(rbind,bysection);z$percent<-100*z$positive/z$eligible
-    folder<<-stage;write_tab(z,"section_detection")
-    emit("section_detection",function(){
-      par(mar=c(1,1,3,1));plot.new();plot.window(c(0,1),c(nrow(z)+.7,-.6))
-      title("Detection by section")
-      cols<-c(.02,.31,.65,.86)
-      text(cols,0,c("Section","Microbe","Positive / eligible","Rate"),adj=0,font=2,cex=.85)
-      for(j in seq_len(nrow(z))){
-        if(j%%2==1)rect(0,j-.46,1,j+.46,col="#EAF4F1",border=NA)
-        values<-c(z$section[j],z$microbe[j],if(is.na(z$positive[j]))"Not retained" else paste(z$positive[j],z$eligible[j],sep="/"),
-                  if(is.na(z$percent[j]))"NA" else sprintf("%.1f%%",z$percent[j]))
-        text(cols,j,values,adj=0,cex=.8)
-      }
-    },h=max(3,.4*nrow(z)+1))
   }
   if(!file.copy(config,file.path(stage,"settings.json")))stop("Could not preserve settings")
   if(file.exists(dest)||!file.rename(stage,dest))stop("Could not publish output: ",dest)

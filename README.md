@@ -72,14 +72,14 @@ See [validation](VALIDATION.md) and [the Chinese input and filtering guide](INPU
 
 ## Choose downstream plots after SMAS
 
-Use any subset of the nine downstream analyses. The synthetic example starts with the filtered matrix from the SMAS quick start above.
+Use any subset of the eight downstream analyses. The synthetic example starts with the filtered matrix from the SMAS quick start above.
 
 ```bash
 conda env create -f environment.plots.yml
 conda run -n spatialmicrobe-plots Rscript workflow/scripts/downstream.R examples/downstream/plots.json results/downstream
 ```
 
-Edit `plots` in the [example configuration](examples/downstream/plots.json) to select tissue QC and detection bars, spatial feature maps, cluster detection bubbles, gene expression heatmaps, cluster-ordered tracks, Spearman correlation, cell-type or cluster association, two-region comparison, or section-level detection. Each plot produces a PDF and a 300 dpi PNG alongside numerical TSVs. Gene expression, histology and cell proportions are optional inputs for the relevant modules. Paths inside the JSON are relative to that file. To reselect a cutoff without repeating permutations, supply the full count matrix, the matching SMAS scores and a numeric threshold. [Inputs, denominators and worked configuration (中文)](docs/post-smas.zh-CN.md)
+Edit `plots` in the [example configuration](examples/downstream/plots.json) to select tissue QC and detection bars, spatial feature maps, cluster detection bubbles, gene expression heatmaps, Scanpy cluster-ordered tracks (the SpatialMicrobeDB web renderer), Spearman correlation, cell-type or cluster association, or two-region comparison. Each plot produces a PDF and a 300 dpi PNG alongside numerical TSVs. Gene expression, histology and cell proportions are optional inputs for the relevant modules. Body text defaults to 14 pt and legends to 16 pt. Set `font_size` and `legend_font_size` to adjust them independently. Paths inside the JSON are relative to that file. To reselect a cutoff without repeating permutations, supply the full count matrix, the matching SMAS scores and a numeric threshold. [Inputs, denominators and worked configuration (中文)](docs/post-smas.zh-CN.md)
 
 ## Figure source
 

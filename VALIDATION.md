@@ -2,7 +2,7 @@
 
 ## Optional downstream plots
 
-After running the standalone SMAS quick start, activate the plotting environment and run `Rscript examples/downstream/check.R` from the repository root. It exercises all nine modules, checks 6/18 and 0/18 positive spots in the synthetic groups, re-applies the strict score cutoff using the full matrix, and runs the cluster-membership association and microbial-only tracks and correlations. A second comparison checks that an observed zero and an absent taxon remain distinct across sections.
+After running the standalone SMAS quick start, activate the plotting environment and run `Rscript examples/downstream/check.R` from the repository root. It exercises all eight modules, checks 6/18 and 0/18 positive spots in the synthetic groups, re-applies the strict score cutoff using the full matrix, and runs the cluster-membership association and microbial-only tracks and correlations. A QC regression checks a retained all-zero feature and a matrix with no retained features.
 
 The plotting workflow was also checked locally with six released microbial features, four genes and 2,147 eligible spots from GSM6339636. With the same spot set and Fibroblast target as the database, Fusobacterium detection was 860/2,147. The two adjusted rank correlations were 0.116189 for detection and 0.052170 for counts among the 860 positive spots. The corresponding cluster 0 and cluster 1 detection fractions were 132/400 and 213/335.
 

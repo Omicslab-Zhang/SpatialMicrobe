@@ -7,8 +7,7 @@
     "track",
     "corr",
     "association",
-    "regions",
-    "sections"
+    "regions"
   ],
   "microbes": [
     "clustered"
@@ -31,5 +30,7 @@
       "metadata": "metadata.tsv",
       "expression": "expression.tsv"
     }
-  }
+  },
+  "font_size": 14,
+  "legend_font_size": 16
 }
